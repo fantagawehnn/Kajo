@@ -1665,6 +1665,16 @@ Deno.serve(async (req) => {
       return json(200, { ok: true, status: "connected", message: "Garmin-Schlüssel wurde geprüft und verschlüsselt gespeichert." });
     }
 
+    if (action === "sync-health-today") {
+      const date = typeof body.date === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(body.date) ? body.date : "";
+      if (!date) return json(400, { error: "Für den Garmin-Gesundheitsabgleich wurde kein gültiges lokales Datum übergeben." });
+      const healthSync = await withGarminSyncLock(admin, userId, (assertLock) =>
+        syncGarminHealthAutomaticBatch(admin, userId, date, assertLock)
+      );
+      if (healthSync === null) return json(409, { ok: false, code: "garmin_sync_already_running", error: "Für dieses Garmin-Konto läuft bereits eine Synchronisierung. Bitte warte, bis sie abgeschlossen ist." });
+      return json(200, { ok: true, sync: { date, healthSync } });
+    }
+
     if (action === "sync-today") {
       const date = typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : "";
       if (!date) return json(400, { error: "Für den Garmin-Tagesabgleich wurde kein gültiges lokales Datum übergeben." });
