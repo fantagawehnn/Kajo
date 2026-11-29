@@ -388,8 +388,9 @@ function closeGarminConnectionModal() {
     if (keyInput) keyInput.value = '';
 }
 
-async function callGarminFunction(body) {
-    if (!appUserReady || !activeAppUserId) throw new Error('Bitte melde dich zuerst an.');
+async function callGarminFunction(body, options = {}) {
+    const allowLocalReady = options.allowLocalReady === true && appUserLocalReady;
+    if (!activeAppUserId || (!appUserReady && !allowLocalReady)) throw new Error('Bitte melde dich zuerst an.');
 
     const readInvocationError = async error => {
         const response = error?.context;
@@ -410,7 +411,7 @@ async function callGarminFunction(body) {
     let result = await supabase.functions.invoke('garmin-personal', { body });
     if (result.error) {
         const firstError = await readInvocationError(result.error);
-        if (body?.action === 'sync-today' && firstError.status === 409 && firstError.code === 'garmin_sync_already_running') {
+        if (['sync-today', 'sync-health-today'].includes(body?.action) && firstError.status === 409 && firstError.code === 'garmin_sync_already_running') {
             return { ok: true, busy: true };
         }
         const isSessionError = firstError.status === 401
@@ -440,6 +441,34 @@ async function callGarminFunction(body) {
     }
     if (!result.data?.ok) throw new Error(result.data?.error || 'Die Garmin-Anfrage ist fehlgeschlagen.');
     return result.data;
+}
+
+async function syncGarminHealthDuringActivation(userId, expectedSequence) {
+    const isCurrentActivation = () => activeAppUserId === userId
+        && activationSequence === expectedSequence
+        && appUserLocalReady;
+    try {
+        // Der reine Serverimport verändert noch keinen lokalen App-Zustand.
+        // So kann Garmin bereits laufen, während der Cloud-Datenstand abgeglichen wird.
+        const connection = await callGarminFunction({ action: 'status' }, { allowLocalReady: true });
+        if (!isCurrentActivation() || connection.connection?.status !== 'connected') return;
+        const date = getLocalCalendarDate();
+        const result = await callGarminFunction(
+            { action: 'sync-health-today', date },
+            { allowLocalReady: true }
+        );
+        if (!isCurrentActivation()) return;
+        console.info('KAJO: Garmin-Gesundheitsdaten wurden parallel zur Kontoaktivierung im Hintergrund aktualisiert:', {
+            date,
+            healthSync: result.sync?.healthSync
+        });
+    } catch (error) {
+        if (isCurrentActivation()) {
+            // Der reguläre Tagesabgleich nach der Kontoaktivierung versucht fehlende
+            // Gesundheitsdaten erneut. Der Start der App bleibt davon unberührt.
+            console.warn('KAJO: Früher Garmin-Gesundheitsabruf während der Kontoaktivierung fehlgeschlagen; späterer Tagesabgleich übernimmt:', error);
+        }
+    }
 }
 
 async function createGarminArchivePartLinks() {
@@ -2644,6 +2673,7 @@ let activeAppUserId = null;
 let activationSequence = 0;
 let activationPromise = null;
 let appUserReady = false;
+let appUserLocalReady = false;
 // Das Modul wird als ES-Modul erst nach dem Parsen des HTML ausgeführt.
  // Deshalb reicht "interactive" bereits aus; auf window.load zu warten kann
  // die Kontoaktivierung unnötig blockieren (z. B. bei langsam ladenden Assets).
@@ -4271,6 +4301,7 @@ async function handleAuthSession(session, authEvent = null) {
         activeProfileUserId = null;
         activationPromise = null;
         appUserReady = false;
+        appUserLocalReady = false;
         if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
         cloudSyncTimer = null;
         cloudSyncUserId = null;
@@ -4295,6 +4326,7 @@ async function handleAuthSession(session, authEvent = null) {
     // Bei einem Accountwechsel zuerst den vorherigen Zustand aus dem Speicher
     // entfernen. Legacy-Daten werden weder gelesen noch automatisch übernommen.
     appUserReady = false;
+    appUserLocalReady = false;
     activeAppUserId = userId;
     activeProfileUserId = null;
     deactivateUserStorage();
@@ -4345,7 +4377,12 @@ async function handleAuthSession(session, authEvent = null) {
                 console.error('Die lokale KAJO-Ansicht konnte nicht vollständig aufgebaut werden:', localRenderError);
             }
             localStateReady = true;
+            appUserLocalReady = true;
             window.dispatchEvent(new CustomEvent('endurance:user-local-ready', { detail: { userId } }));
+            // Nur den serverseitigen Gesundheitsdatenabruf vorziehen. Das Einlesen
+            // in den lokalen Check-in-Zustand erfolgt weiterhin erst nach dem sicheren
+            // Cloud-Abgleich und der vollständigen Kontoaktivierung.
+            void syncGarminHealthDuringActivation(userId, sequence);
             await new Promise(resolve => requestAnimationFrame(() => resolve()));
 
             // Erst nach dem ersten sichtbaren Rendern die übrigen lokalen
