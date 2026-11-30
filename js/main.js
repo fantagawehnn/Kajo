@@ -3586,9 +3586,13 @@ function showCloudConflictReview(reconciliation, context) {
     section.appendChild(choices);
     host.appendChild(section);
     confirmButton.disabled = true;
-    const modal = document.getElementById('cloud-conflict-review-modal');
-    modal?.classList.remove('hidden');
-    modal?.classList.add('flex');
+    // Bei der Kontoaktivierung Konflikte nur vorbereiten. Das Dashboard bleibt
+    // sichtbar; die Nutzerin öffnet die Prüfung bewusst über „Konflikte ansehen“.
+    if (!context?.deferOpen) {
+        const modal = document.getElementById('cloud-conflict-review-modal');
+        modal?.classList.remove('hidden');
+        modal?.classList.add('flex');
+    }
     return true;
 }
 function updateCloudConflictApplyState() {
@@ -3599,7 +3603,12 @@ function updateCloudConflictApplyState() {
     button.disabled = [...names].some(name => !host.querySelector('input[name="' + name + '"]:checked'));
 }
 function reopenCloudConflictReview() {
-    if (pendingCloudConflictReview) showCloudConflictReview(pendingCloudConflictReview.reconciliation, pendingCloudConflictReview);
+    if (pendingCloudConflictReview) {
+        showCloudConflictReview(pendingCloudConflictReview.reconciliation, {
+            ...pendingCloudConflictReview,
+            deferOpen: false
+        });
+    }
 }
 function closeCloudConflictReview() {
     const modal = document.getElementById('cloud-conflict-review-modal');
@@ -4435,7 +4444,7 @@ async function handleAuthSession(session, authEvent = null) {
                     } else {
                         setCloudSyncStatus('Synchronisierung pausiert – lokale und zentrale Änderungen müssen geprüft werden.');
                         setCloudTransferMessage('Bitte prüfe die Gegenüberstellung und entscheide für jeden Konflikt, welche Version erhalten bleiben soll.');
-                        const reviewOpened = showCloudConflictReview(reconciliation, { userId, cloud: cloudSnapshot, activities: cloudActivities, baseline, isCurrent: () => sequence === activationSequence && activeAppUserId === userId && localDataRevision === reconciliationDataRevision, activitySyncState });
+                        const reviewOpened = showCloudConflictReview(reconciliation, { userId, cloud: cloudSnapshot, activities: cloudActivities, baseline, isCurrent: () => sequence === activationSequence && activeAppUserId === userId && localDataRevision === reconciliationDataRevision, activitySyncState, deferOpen: true });
                         if (!reviewOpened) setCloudTransferMessage('Konflikte erkannt, aber die Detailansicht konnte nicht geöffnet werden. Bitte lade KAJO neu.');
                         console.warn('Cloud-Abgleich bei Kontoaktivierung benötigt eine Konfliktentscheidung:', reconciliation);
                     }
