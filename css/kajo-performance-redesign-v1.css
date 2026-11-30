@@ -57,9 +57,9 @@ html:not([data-theme="light"]) .kajo-home .kajo-ring-card {
   border:0;
   background:transparent;
 }
-html:not([data-theme="light"]) #home-form-ring { order:1; }
-html:not([data-theme="light"]) #home-readiness-ring { order:2; }
-html:not([data-theme="light"]) #home-fitness-ring { order:3; }
+html:not([data-theme="light"]) .kajo-home .kajo-ring-card:nth-child(1) { order:2; }
+html:not([data-theme="light"]) .kajo-home .kajo-ring-card:nth-child(2) { order:1; }
+html:not([data-theme="light"]) .kajo-home .kajo-ring-card:nth-child(3) { order:3; }
 html:not([data-theme="light"]) .kajo-home .kajo-ring {
   width:clamp(88px,19vw,124px);
   max-width:100%;
@@ -263,4 +263,44 @@ html:not([data-theme="light"]) a:focus-visible {
 @media(prefers-reduced-motion:no-preference) {
   html:not([data-theme="light"]) .kajo-home .kajo-ring { transition:filter .25s ease,transform .25s ease; }
   html:not([data-theme="light"]) .kajo-home .kajo-ring-card:active .kajo-ring { transform:scale(.97); }
+}
+
+/* Analysis and calendar surfaces use the same restrained OLED material language. */
+html:not([data-theme="light"]) .kajo-analysis-page-heading h1,
+html:not([data-theme="light"]) .kajo-calendar-heading h1 {
+  color:#F5F5F5;
+  letter-spacing:-.035em;
+}
+html:not([data-theme="light"]) .kajo-analysis-page-heading p,
+html:not([data-theme="light"]) .kajo-analysis-chart-note {
+  color:#92949A;
+}
+html:not([data-theme="light"]) .kajo-analysis-overview-panel,
+html:not([data-theme="light"]) .kajo-analysis-advanced,
+html:not([data-theme="light"]) .kajo-analysis-hero,
+html:not([data-theme="light"]) .kajo-calendar-panel,
+html:not([data-theme="light"]) .calendar-day-card {
+  border-color:#252832!important;
+  border-radius:16px!important;
+  background:#15171D!important;
+  box-shadow:none!important;
+}
+html:not([data-theme="light"]) .kajo-analysis-switch button[aria-pressed="true"],
+html:not([data-theme="light"]) .analysis-period-buttons button.active {
+  color:#67E8F9!important;
+  border-color:rgba(34,211,238,.28)!important;
+  background:rgba(34,211,238,.08)!important;
+}
+html:not([data-theme="light"]) input,
+html:not([data-theme="light"]) select,
+html:not([data-theme="light"]) textarea {
+  border-color:#30333D;
+  background-color:#111318;
+  color:#F5F5F5;
+}
+html:not([data-theme="light"]) input:focus,
+html:not([data-theme="light"]) select:focus,
+html:not([data-theme="light"]) textarea:focus {
+  border-color:#22D3EE;
+  outline:2px solid rgba(34,211,238,.12);
 }
