@@ -304,3 +304,318 @@ html:not([data-theme="light"]) textarea:focus {
   border-color:#22D3EE;
   outline:2px solid rgba(34,211,238,.12);
 }
+
+
+/* ---------- Shared surfaces: calendar, planning, areas and data views ---------- */
+html:not([data-theme="light"]) .kajo-mobile-header {
+  min-height:58px;
+  padding-inline:16px;
+}
+html:not([data-theme="light"]) .kajo-mobile-logo {
+  max-width:142px;
+  max-height:34px;
+  object-fit:contain;
+}
+html:not([data-theme="light"]) .kajo-version-tag {
+  border-color:#30333D!important;
+  background:#17191F!important;
+  color:#92949A!important;
+  border-radius:999px!important;
+  padding:4px 8px!important;
+}
+html:not([data-theme="light"]) #app-navigation {
+  background:rgba(10,11,14,.92)!important;
+  border-bottom:1px solid #22252D;
+}
+html:not([data-theme="light"]) .kajo-nav-item {
+  color:#92949A;
+  transition:color .18s ease,background .18s ease;
+}
+html:not([data-theme="light"]) .kajo-nav-item.is-active {
+  color:#67E8F9;
+}
+html:not([data-theme="light"]) #view-more,
+html:not([data-theme="light"]) #view-calendar,
+html:not([data-theme="light"]) #view-races,
+html:not([data-theme="light"]) #view-strength,
+html:not([data-theme="light"]) #view-nutrition,
+html:not([data-theme="light"]) #view-garmin-health,
+html:not([data-theme="light"]) #view-health-data,
+html:not([data-theme="light"]) #view-routes,
+html:not([data-theme="light"]) #view-upload,
+html:not([data-theme="light"]) #view-methods,
+html:not([data-theme="light"]) #view-data,
+html:not([data-theme="light"]) #view-backup,
+html:not([data-theme="light"]) #view-ai,
+html:not([data-theme="light"]) #view-profile {
+  color:var(--kajo-text);
+}
+html:not([data-theme="light"]) #view-more,
+html:not([data-theme="light"]) #view-calendar,
+html:not([data-theme="light"]) #view-races,
+html:not([data-theme="light"]) #view-strength,
+html:not([data-theme="light"]) #view-nutrition,
+html:not([data-theme="light"]) #view-garmin-health,
+html:not([data-theme="light"]) #view-health-data,
+html:not([data-theme="light"]) #view-routes,
+html:not([data-theme="light"]) #view-upload,
+html:not([data-theme="light"]) #view-methods,
+html:not([data-theme="light"]) #view-data,
+html:not([data-theme="light"]) #view-backup,
+html:not([data-theme="light"]) #view-ai,
+html:not([data-theme="light"]) #view-profile {
+  max-width:900px;
+  margin-inline:auto;
+}
+html:not([data-theme="light"]) .kajo-more-header {
+  padding:4px 0 18px;
+}
+html:not([data-theme="light"]) .kajo-more-header h1,
+html:not([data-theme="light"]) .kajo-more-header p:not(.kajo-more-eyebrow) {
+  color:#F5F5F5;
+}
+html:not([data-theme="light"]) .kajo-more-eyebrow,
+html:not([data-theme="light"]) .kajo-more-group-heading {
+  color:#92949A;
+  font-size:10px;
+  font-weight:750;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+}
+html:not([data-theme="light"]) .kajo-more-groups {
+  display:grid;
+  gap:14px;
+}
+html:not([data-theme="light"]) .kajo-more-group {
+  padding:15px;
+  border:1px solid #252832;
+  border-radius:17px;
+  background:linear-gradient(145deg,#17191F,#121419);
+}
+html:not([data-theme="light"]) .kajo-more-group-heading {
+  margin:0 0 10px;
+}
+html:not([data-theme="light"]) .kajo-area-list {
+  display:grid;
+  gap:7px;
+}
+html:not([data-theme="light"]) .kajo-area-card {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-height:66px;
+  padding:10px;
+  border:1px solid #252832;
+  border-radius:13px;
+  background:#111318;
+  text-align:left;
+  transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+html:not([data-theme="light"]) .kajo-area-card:active {
+  transform:scale(.99);
+  background:#191C23;
+}
+html:not([data-theme="light"]) .kajo-area-icon {
+  display:grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  flex:0 0 38px;
+  border:1px solid #30343E;
+  border-radius:12px;
+  background:#1A1D25;
+  color:#67E8F9;
+}
+html:not([data-theme="light"]) .kajo-area-copy {
+  display:grid;
+  gap:3px;
+  min-width:0;
+}
+html:not([data-theme="light"]) .kajo-area-copy strong {
+  color:#F5F5F5;
+  font-size:13px;
+  font-weight:650;
+}
+html:not([data-theme="light"]) .kajo-area-copy small {
+  color:#92949A;
+  font-size:10px;
+  line-height:1.45;
+}
+html:not([data-theme="light"]) .kajo-area-chevron { margin-left:auto;color:#777B85; }
+html:not([data-theme="light"]) .calendar-topbar,
+html:not([data-theme="light"]) .kajo-route-summary,
+html:not([data-theme="light"]) .kajo-route-toolbar,
+html:not([data-theme="light"]) .kajo-route-form-panel,
+html:not([data-theme="light"]) .kajo-route-manager-content,
+html:not([data-theme="light"]) #season-plan-editor,
+html:not([data-theme="light"]) #view-strength>section,
+html:not([data-theme="light"]) #view-nutrition>section,
+html:not([data-theme="light"]) #view-garmin-health>section,
+html:not([data-theme="light"]) #view-health-data>section,
+html:not([data-theme="light"]) #view-upload>div {
+  border:1px solid #252832!important;
+  border-radius:16px!important;
+  background:#15171D!important;
+  box-shadow:none!important;
+}
+html:not([data-theme="light"]) .calendar-topbar {
+  padding:12px;
+}
+html:not([data-theme="light"]) .calendar-nav-arrow,
+html:not([data-theme="light"]) .calendar-format-button,
+html:not([data-theme="light"]) .calendar-add-button {
+  border:1px solid #30333D;
+  border-radius:11px;
+  background:#1B1E25;
+  color:#D9DCE2;
+}
+html:not([data-theme="light"]) .calendar-period-title-button {
+  color:#F5F5F5!important;
+}
+html:not([data-theme="light"]) .calendar-format-menu,
+html:not([data-theme="light"]) .calendar-add-menu {
+  border:1px solid #30333D;
+  border-radius:13px;
+  background:#191C23;
+  box-shadow:0 18px 42px rgba(0,0,0,.4);
+}
+html:not([data-theme="light"]) .calendar-format-menu button,
+html:not([data-theme="light"]) .calendar-add-menu-item {
+  color:#D9DCE2;
+}
+html:not([data-theme="light"]) .calendar-format-menu button:hover,
+html:not([data-theme="light"]) .calendar-add-menu-item:hover {
+  background:#252A34;
+}
+html:not([data-theme="light"]) .calendar-day-card {
+  overflow:hidden;
+}
+html:not([data-theme="light"]) .kajo-route-summary {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:0;
+  padding:13px 4px;
+}
+html:not([data-theme="light"]) .kajo-route-summary>div {
+  display:grid;
+  justify-items:center;
+  gap:3px;
+}
+html:not([data-theme="light"]) .kajo-route-summary>div+div {
+  border-left:1px solid #292C34;
+}
+html:not([data-theme="light"]) .kajo-route-summary strong {
+  color:#F5F5F5;
+  font-size:21px;
+  font-weight:650;
+  letter-spacing:-.04em;
+}
+html:not([data-theme="light"]) .kajo-route-summary span {
+  color:#92949A;
+  font-size:10px;
+}
+html:not([data-theme="light"]) .kajo-route-filter,
+html:not([data-theme="light"]) .kajo-route-secondary,
+html:not([data-theme="light"]) .kajo-route-manager-toggle {
+  border:1px solid #30333D;
+  border-radius:10px;
+  background:#1A1D24;
+  color:#C5C8D0;
+}
+html:not([data-theme="light"]) .kajo-route-filter.is-active {
+  border-color:rgba(34,211,238,.35);
+  background:rgba(34,211,238,.09);
+  color:#67E8F9;
+}
+html:not([data-theme="light"]) .kajo-route-primary {
+  border:1px solid rgba(34,211,238,.28);
+  border-radius:11px;
+  background:#12313A;
+  color:#A5F3FC;
+}
+html:not([data-theme="light"]) .kajo-route-list-heading h2 {
+  color:#F5F5F5;
+}
+html:not([data-theme="light"]) .kajo-route-list-heading span {
+  color:#92949A;
+}
+html:not([data-theme="light"]) .kajo-route-list,
+html:not([data-theme="light"]) .kajo-route-water-list {
+  gap:9px;
+}
+html:not([data-theme="light"]) .kajo-route-list>*,
+html:not([data-theme="light"]) .kajo-route-water-list>* {
+  border-color:#292C34;
+  border-radius:13px;
+  background:#15171D;
+}
+html:not([data-theme="light"]) #season-plan-editor h2,
+html:not([data-theme="light"]) #view-strength h2,
+html:not([data-theme="light"]) #view-nutrition h2 {
+  color:#F5F5F5;
+}
+html:not([data-theme="light"]) #view-races details,
+html:not([data-theme="light"]) .kajo-planning-disclosure {
+  border-color:#2B2F39;
+  border-radius:13px;
+  background:#111318;
+}
+html:not([data-theme="light"]) #view-races summary,
+html:not([data-theme="light"]) .kajo-planning-disclosure summary {
+  color:#E5E7EB;
+}
+html:not([data-theme="light"]) #view-races label,
+html:not([data-theme="light"]) #view-strength label,
+html:not([data-theme="light"]) #view-nutrition label {
+  color:#A1A1AA;
+}
+html:not([data-theme="light"]) table {
+  color:#D4D4D8;
+}
+html:not([data-theme="light"]) table thead {
+  background:#1A1D24;
+  color:#92949A;
+}
+html:not([data-theme="light"]) table tbody tr {
+  border-color:#292C34;
+}
+html:not([data-theme="light"]) .kajo-route-form-panel input,
+html:not([data-theme="light"]) .kajo-route-form-panel select,
+html:not([data-theme="light"]) .kajo-route-form-panel textarea,
+html:not([data-theme="light"]) #season-plan-editor input,
+html:not([data-theme="light"]) #season-plan-editor select,
+html:not([data-theme="light"]) #season-plan-editor textarea {
+  width:100%;
+  min-height:42px;
+  border:1px solid #30333D;
+  border-radius:10px;
+  background:#101217;
+  color:#F5F5F5;
+}
+html:not([data-theme="light"]) button {
+  -webkit-tap-highlight-color:transparent;
+}
+html:not([data-theme="light"]) button:active {
+  transition-duration:.08s;
+}
+@media(max-width:640px) {
+  html:not([data-theme="light"]) #app-main {
+    padding-left:14px;
+    padding-right:14px;
+  }
+  html:not([data-theme="light"]) .kajo-more-group { padding:13px; }
+  html:not([data-theme="light"]) .calendar-topbar { padding:9px; }
+  html:not([data-theme="light"]) .calendar-period-title-button { font-size:13px!important; }
+  html:not([data-theme="light"]) .kajo-route-toolbar {
+    align-items:stretch;
+    gap:10px;
+    padding:11px;
+  }
+  html:not([data-theme="light"]) .kajo-route-filter-row { flex-wrap:wrap; }
+  html:not([data-theme="light"]) .kajo-route-primary { min-height:42px; }
+}
+@media(min-width:768px) {
+  html:not([data-theme="light"]) .kajo-more-groups { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  html:not([data-theme="light"]) #view-calendar { max-width:1120px; }
+}
