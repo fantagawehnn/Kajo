@@ -127,6 +127,10 @@ function mergeArray(base, local, cloud, hasBase, path, conflicts, resolutions = 
 }
 
 function mergeNode(base, local, cloud, hasBase, path, conflicts, resolutions = {}) {
+    // Der tägliche Self-Check-in bleibt geräte-lokal. Gesundheitsdaten liegen
+    // separat unter `health` und werden regulär aus der Cloud übernommen.
+    // Diese Regel gilt auch bei vorhandener Basis und expliziten Konfliktwahlen.
+    if (path === 'checkins') return clone(local);
     if (Object.prototype.hasOwnProperty.call(resolutions, path)) return resolutions[path] === 'cloud' ? clone(cloud) : clone(local);
     if (hasBase) {
         if (equal(local, base)) return clone(cloud);
