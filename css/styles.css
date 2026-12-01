@@ -9529,30 +9529,25 @@ body.kajo-modal-open { overflow: hidden !important; }
 }
 
 
-/* KAJO V2 – softened Premium Performance ring.
-   Keep the existing data values, colors and progress calculations unchanged. */
+/* KAJO dashboard: klassische Fortschrittsringe ohne Punkt-/Marker-Effekte.
+   Datenwerte, Fortschrittsberechnung und Statusfarben bleiben unverändert. */
 #view-dashboard.kajo-home .kajo-ring{
   --ring-track:var(--kajo-ring-track,#263449);
-  --ring-cap-size:5px;
   position:relative!important;
   isolation:isolate;
   overflow:visible!important;
   border:0!important;
   padding:0!important;
-  background:
-    radial-gradient(circle at 50% 4%,var(--ring-color) 0 3.8px,transparent 4.2px),
-    conic-gradient(
-      from -90deg,
-      color-mix(in srgb,var(--ring-color) 76%,white) 0%,
-      var(--ring-color) max(0%,calc(var(--ring-value,0%) - 1.4%)),
-      color-mix(in srgb,var(--ring-color) 54%,var(--ring-track)) var(--ring-value,0%),
-      var(--ring-track) min(100%,calc(var(--ring-value,0%) + 1.4%)),
-      var(--ring-track) 100%
-    )!important;
-  box-shadow:
-    0 0 9px color-mix(in srgb,var(--ring-color) 16%,transparent),
-    0 4px 12px rgba(0,0,0,.16)!important;
-  transition:background .5s ease,box-shadow .35s ease,transform .25s ease;
+  border-radius:50%!important;
+  background:conic-gradient(
+    from -90deg,
+    var(--ring-color) 0%,
+    var(--ring-color) var(--ring-value,0%),
+    var(--ring-track) var(--ring-value,0%),
+    var(--ring-track) 100%
+  )!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.16)!important;
+  transition:background .45s ease,box-shadow .3s ease,transform .25s ease;
 }
 #view-dashboard.kajo-home .kajo-ring::before{
   content:"";
@@ -9565,24 +9560,7 @@ body.kajo-modal-open { overflow: hidden !important; }
   box-shadow:none!important;
   pointer-events:none;
 }
-#view-dashboard.kajo-home .kajo-ring::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:1;
-  border-radius:50%;
-  pointer-events:none;
-  background:radial-gradient(circle at 50% 4%,
-    #fff 0 1.5px,
-    color-mix(in srgb,var(--ring-color) 88%,white) 1.8px 3.8px,
-    color-mix(in srgb,var(--ring-color) 40%,transparent) 4px 6px,
-    transparent 7px);
-  transform:rotate(var(--ring-angle,0deg));
-  filter:drop-shadow(0 0 5px color-mix(in srgb,var(--ring-color) 58%,transparent));
-  opacity:.96;
-  transition:transform .5s ease,opacity .2s ease;
-}
-#view-dashboard.kajo-home .kajo-ring.is-empty::after{opacity:0}
+#view-dashboard.kajo-home .kajo-ring::after{content:none!important;display:none!important}
 #view-dashboard.kajo-home .kajo-ring>div{
   position:relative;
   z-index:2;
@@ -9597,7 +9575,6 @@ body.kajo-modal-open { overflow: hidden !important; }
   font-weight:800;
   letter-spacing:-.045em;
   font-variant-numeric:tabular-nums;
-  text-shadow:0 0 8px color-mix(in srgb,var(--ring-color) 12%,transparent);
 }
 #view-dashboard.kajo-home .kajo-ring span,
 #view-dashboard.kajo-home .kajo-ring small{
@@ -9610,7 +9587,7 @@ body.kajo-modal-open { overflow: hidden !important; }
   letter-spacing:.015em;
 }
 #view-dashboard.kajo-home .kajo-ring-card:hover .kajo-ring{
-  box-shadow:0 0 12px color-mix(in srgb,var(--ring-color) 22%,transparent),0 4px 12px rgba(0,0,0,.16)!important;
+  box-shadow:0 0 12px color-mix(in srgb,var(--ring-color) 18%,transparent),0 3px 12px rgba(0,0,0,.16)!important;
 }
 #view-dashboard.kajo-home .kajo-ring-card:active .kajo-ring{transform:scale(.985)}
 #view-dashboard.kajo-home .kajo-ring-card:focus-visible{
@@ -9622,450 +9599,5 @@ body.kajo-modal-open { overflow: hidden !important; }
   #view-dashboard.kajo-home .kajo-ring::before{inset:6px!important}
 }
 @media(prefers-reduced-motion:reduce){
-  #view-dashboard.kajo-home .kajo-ring,
-  #view-dashboard.kajo-home .kajo-ring::after{transition:none!important}
+  #view-dashboard.kajo-home .kajo-ring{transition:none!important}
 }
-
-/* KAJO Analyseübersicht – reduzierte Informationshierarchie */
-.kajo-analysis-overview { display:flex; flex-direction:column; gap:18px; }
-.kajo-analysis-overview #analysis-overview-content { display:flex; flex-direction:column; gap:20px; }
-.kajo-analysis-overview .kajo-analysis-circles { margin-bottom:2px; }
-.kajo-analysis-overview .kajo-analysis-overview-panel { min-width:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
-.kajo-analysis-overview .kajo-analysis-primary-panel { padding:14px 15px 12px; border:1px solid var(--kajo-border, rgba(148,163,184,.18)); border-radius:16px; background:var(--kajo-panel, rgba(148,163,184,.035)); }
-.kajo-analysis-overview .kajo-analysis-section-heading { margin-bottom:12px; }
-.kajo-analysis-overview .kajo-analysis-section-heading h2 { font-size:15px; letter-spacing:-.01em; }
-.kajo-analysis-overview .kajo-analysis-section-heading p { margin-top:3px; }
-.kajo-analysis-overview .kajo-analysis-training-summary { padding-top:2px; }
-.kajo-analysis-overview .kajo-insight-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
-.kajo-analysis-overview .kajo-insight-metric { min-width:0; padding:11px 10px; border:1px solid var(--kajo-border, rgba(148,163,184,.16)); border-radius:12px; background:var(--kajo-panel, rgba(148,163,184,.035)); }
-.kajo-analysis-overview .kajo-insight-metric strong { display:block; font-size:19px; line-height:1.2; margin:4px 0; overflow-wrap:anywhere; }
-.kajo-analysis-overview .kajo-insight-metric span { font-size:10px; }
-.kajo-analysis-overview .kajo-insight-metric small { font-size:9px; line-height:1.35; }
-.kajo-analysis-overview .kajo-analysis-overview-sport-distribution { margin-top:15px; padding-top:13px; border-top:1px solid var(--kajo-border, rgba(148,163,184,.14)); }
-.kajo-analysis-overview .kajo-analysis-observations-panel { padding-top:2px; }
-.kajo-analysis-overview .kajo-analysis-advanced { border-top:1px solid var(--kajo-border, rgba(148,163,184,.2)); border-bottom:1px solid var(--kajo-border, rgba(148,163,184,.2)); }
-.kajo-analysis-overview .kajo-analysis-advanced > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:54px; cursor:pointer; list-style:none; font-size:13px; font-weight:650; }
-.kajo-analysis-overview .kajo-analysis-advanced > summary::-webkit-details-marker { display:none; }
-.kajo-analysis-overview .kajo-analysis-advanced > summary::after { content:'+'; font-size:20px; font-weight:400; color:var(--kajo-text-secondary, #94a3b8); }
-.kajo-analysis-overview .kajo-analysis-advanced[open] > summary::after { content:'−'; }
-.kajo-analysis-overview .kajo-analysis-advanced > summary small { margin-left:auto; color:var(--kajo-text-secondary, #94a3b8); font-size:10px; font-weight:400; text-align:right; }
-.kajo-analysis-overview .kajo-analysis-advanced-content { display:flex; flex-direction:column; gap:19px; padding:4px 0 16px; }
-.kajo-analysis-overview .kajo-analysis-advanced-content > section { padding-top:15px; border-top:1px solid var(--kajo-border, rgba(148,163,184,.12)); }
-.kajo-analysis-overview .kajo-analysis-advanced-content > section:first-child { border-top:0; }
-.kajo-analysis-overview .kajo-analysis-chart-note { line-height:1.45; }
-.kajo-analysis-overview .kajo-analysis-observations-panel .kajo-analysis-availability { gap:7px; }
-@media (max-width:640px) {
- .kajo-analysis-overview { gap:15px; }
- .kajo-analysis-overview #analysis-overview-content { gap:17px; }
- .kajo-analysis-overview .kajo-analysis-primary-panel { padding:12px 11px 10px; }
- .kajo-analysis-overview .kajo-insight-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
- .kajo-analysis-overview .kajo-insight-metric { padding:10px 9px; }
- .kajo-analysis-overview .kajo-analysis-advanced > summary { align-items:flex-start; flex-wrap:wrap; padding:12px 0; }
- .kajo-analysis-overview .kajo-analysis-advanced > summary small { flex-basis:100%; margin:0; text-align:left; }
-}
-
-/* KAJO V2 · Performance analysis redesign
-   Presentation only: existing calculations, data IDs and chart instances remain unchanged. */
-.kajo-analysis-view{--analysis-panel:rgba(15,23,35,.76);--analysis-panel-strong:rgba(19,29,43,.9);--analysis-border:rgba(148,163,184,.14);--analysis-muted:#91a0b5;--analysis-text:#edf3fa;--analysis-accent:#65d5c3;color:var(--analysis-text);display:flex;flex-direction:column;gap:22px!important}
-.kajo-analysis-view .kajo-analysis-eyebrow{color:#7f9bb2;letter-spacing:.14em;font-size:9px;font-weight:750}
-.kajo-analysis-overview{display:flex;flex-direction:column;gap:18px}
-.kajo-analysis-page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:4px 2px 2px}
-.kajo-analysis-page-heading h1{margin:3px 0 0;color:var(--analysis-text);font-size:clamp(25px,3vw,34px);line-height:1.08;font-weight:760;letter-spacing:-.045em}
-.kajo-analysis-page-heading p:last-child{margin:7px 0 0;color:var(--analysis-muted);font-size:12px}
-.kajo-analysis-circles{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px!important}
-.kajo-analysis-circle-item{min-width:0;min-height:88px;display:grid!important;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;justify-items:start;column-gap:12px;row-gap:2px;padding:13px 15px!important;border:1px solid var(--analysis-border)!important;border-radius:15px!important;background:linear-gradient(145deg,rgba(20,32,47,.92),rgba(11,18,29,.86))!important;text-align:left;transition:border-color .18s ease,transform .18s ease}
-.kajo-analysis-circle-item:hover{border-color:rgba(148,190,210,.34)!important;transform:translateY(-1px)}
-.kajo-analysis-circle-item>.kajo-analysis-hero-ring{grid-column:1;grid-row:1/span 2;width:48px!important;height:48px!important;min-width:48px;margin:0!important;border-width:3px!important;box-shadow:none!important}
-.kajo-analysis-circle-item>strong{align-self:end;color:#a9bacb;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
-.kajo-analysis-circle-item>small{color:var(--analysis-muted);font-size:10px;line-height:1.25}
-.kajo-analysis-circle-item .kajo-analysis-hero-ring strong{font-size:13px!important;letter-spacing:-.03em}
-.kajo-analysis-circle-item .kajo-analysis-hero-ring small{font-size:7px!important}
-#analysis-overview-content{display:flex;flex-direction:column;gap:16px}
-.kajo-analysis-overview-panel,.kajo-training-load-panel,.kajo-performance-group,.kajo-recovery-group,.kajo-health-group,.kajo-health-trend,.kajo-performance-trend{border:1px solid var(--analysis-border)!important;border-radius:17px!important;background:linear-gradient(150deg,var(--analysis-panel-strong),var(--analysis-panel))!important;box-shadow:0 12px 32px rgba(0,0,0,.13)}
-.kajo-analysis-overview-panel{padding:19px!important}
-.kajo-analysis-section-heading,.kajo-training-load-heading,.kajo-performance-group-heading,.kajo-recovery-group-heading,.kajo-health-group-heading{gap:12px}
-.kajo-analysis-section-heading h2,.kajo-analysis-overview-panel h2,.kajo-training-load-panel h3,.kajo-performance-group h2,.kajo-recovery-group h2,.kajo-health-group h2,.kajo-health-trend h2{color:var(--analysis-text);font-size:15px;font-weight:720;letter-spacing:-.018em}
-.kajo-analysis-chart-note,.kajo-training-load-muted,.kajo-training-load-method,.kajo-performance-note,.kajo-health-note{color:var(--analysis-muted)!important;font-size:11px!important;line-height:1.55}
-.kajo-analysis-primary-panel{position:relative;overflow:hidden;background:radial-gradient(ellipse at 92% 0%,rgba(68,145,163,.09),transparent 42%),linear-gradient(150deg,rgba(19,31,45,.96),rgba(10,17,27,.94))!important}
-.kajo-analysis-primary-panel .kajo-analysis-chart-wrap{height:310px!important;min-height:250px;margin-top:12px}
-.kajo-analysis-trend-heading{align-items:flex-start!important}
-.kajo-analysis-shared-period{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
-.kajo-analysis-shared-period button,.kajo-analysis-switch button,.kajo-load-switch button,.kajo-load-text-control,.kajo-performance-range button,.kajo-health-range button{border:1px solid rgba(148,163,184,.17)!important;border-radius:8px!important;background:rgba(148,163,184,.055)!important;color:#aebdcd!important;font-size:10px!important;font-weight:650;padding:6px 9px!important}
-.kajo-analysis-shared-period button.active,.kajo-analysis-switch button.active,.kajo-load-switch button.active,.kajo-performance-range button.is-active,.kajo-health-range button.is-active{border-color:rgba(101,213,195,.42)!important;background:rgba(101,213,195,.12)!important;color:#8de5d6!important}
-.kajo-analysis-training-summary .kajo-insight-grid,.kajo-analysis-training-summary #analysis-period-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-.kajo-analysis-training-summary .kajo-insight-metric{min-width:0;padding:12px 13px!important;border:1px solid rgba(148,163,184,.11);border-radius:12px;background:rgba(5,12,21,.42)}
-.kajo-analysis-training-summary .kajo-insight-metric span{color:var(--analysis-muted);font-size:10px}
-.kajo-analysis-training-summary .kajo-insight-metric strong{display:block;margin:5px 0 3px;color:#f0f5fa;font-size:21px;font-weight:750;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.kajo-analysis-training-summary .kajo-insight-metric small{color:#718399;font-size:9px}
-.kajo-analysis-distribution-block{margin-top:18px;padding-top:16px;border-top:1px solid var(--analysis-border)}
-.kajo-analysis-distribution-heading strong{color:#dce7f1;font-size:12px}
-.kajo-analysis-sport-distribution{gap:20px}
-.kajo-analysis-bar-wrap{min-height:190px}
-.kajo-analysis-distribution-row{padding:5px 0;border-bottom:1px solid rgba(148,163,184,.08)}
-.kajo-analysis-observations-panel #analysis-trend-observations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.kajo-analysis-advanced{border:1px solid var(--analysis-border)!important;border-radius:15px!important;background:rgba(12,20,31,.68)!important;overflow:hidden}
-.kajo-analysis-advanced>summary{padding:15px 17px!important;color:#d9e5ef!important;font-size:12px;font-weight:700}
-.kajo-analysis-advanced>summary small{color:var(--analysis-muted)!important;font-size:10px;font-weight:400}
-.kajo-analysis-advanced-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 13px 14px}
-.kajo-analysis-advanced-content>section{min-width:0;padding:15px!important;margin:0!important}
-.kajo-analysis-advanced-content>section:first-child,.kajo-analysis-advanced-content>section:nth-last-child(1){grid-column:1/-1}
-.kajo-analysis-availability,#analysis-readiness-breakdown,#analysis-health-event-context,#analysis-next-day-context,#analysis-load-recovery-association,#analysis-fitness-recovery-context,#analysis-trend-observations-more{color:#c4d1de;font-size:11px}
-.kajo-training-load-view,#analysis-subpage-performance,#analysis-subpage-recovery,#analysis-subpage-health{gap:15px!important}
-.kajo-training-load-heading h2,.kajo-performance-detail-header h2{color:var(--analysis-text);font-size:24px;font-weight:760;letter-spacing:-.04em}
-.kajo-training-load-panel{padding:18px!important}
-.kajo-load-metric,.kajo-load-volume-summary>div{border:1px solid rgba(148,163,184,.1);border-radius:13px;background:rgba(5,12,21,.35);padding:12px}
-.kajo-load-chart-block{border-top:1px solid rgba(148,163,184,.09);padding-top:13px}
-.kajo-performance-group,.kajo-recovery-group,.kajo-health-group,.kajo-health-trend,.kajo-performance-trend{padding:18px!important}
-.kajo-analysis-metric,.kajo-performance-metric,.kajo-health-metric{border-color:rgba(148,163,184,.12)!important;background:rgba(5,12,21,.4)!important;border-radius:12px!important}
-.kajo-fitness-performance-circle{min-height:58px;border:1px solid rgba(101,213,195,.25)!important;border-radius:12px!important;background:rgba(101,213,195,.055)!important}
-.kajo-fitness-performance-ring{display:none!important}
-.kajo-fitness-performance-label{color:#8de5d6!important;font-size:12px}
-.kajo-fitness-performance-circle small{color:var(--analysis-muted)!important}
-#analysis-subpage-health nav,#analysis-subpage-health .kajo-health-range{gap:6px}
-#analysis-subpage-health .more-subnav-button{border-radius:8px!important;border-color:rgba(148,163,184,.15)!important;background:rgba(148,163,184,.05)!important}
-#analysis-subpage-health .more-subnav-button.is-active{border-color:rgba(101,213,195,.4)!important;background:rgba(101,213,195,.1)!important;color:#8de5d6!important}
-@media(max-width:760px){.kajo-analysis-circles{grid-template-columns:repeat(2,minmax(0,1fr))}.kajo-analysis-circle-item{min-height:78px;padding:10px 11px!important}.kajo-analysis-primary-panel .kajo-analysis-chart-wrap{height:250px!important}.kajo-analysis-training-summary .kajo-insight-grid,.kajo-analysis-training-summary #analysis-period-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.kajo-analysis-advanced-content{grid-template-columns:minmax(0,1fr)}.kajo-analysis-advanced-content>section,.kajo-analysis-advanced-content>section:first-child,.kajo-analysis-advanced-content>section:nth-last-child(1){grid-column:1}.kajo-analysis-observations-panel #analysis-trend-observations{grid-template-columns:minmax(0,1fr)}.kajo-analysis-page-heading{align-items:flex-start}.kajo-analysis-trend-heading{flex-direction:column}.kajo-analysis-shared-period{justify-content:flex-start}}
-@media(max-width:420px){.kajo-analysis-circle-item{grid-template-columns:42px minmax(0,1fr);column-gap:8px}.kajo-analysis-circle-item>.kajo-analysis-hero-ring{width:40px!important;height:40px!important;min-width:40px}.kajo-analysis-overview-panel,.kajo-training-load-panel,.kajo-performance-group,.kajo-recovery-group,.kajo-health-group,.kajo-health-trend{padding:14px!important}}
-
-
-/* KAJO V2 · Performance domains use their native units and sources. */
-.kajo-performance-load-context{margin-top:12px}
-.kajo-performance-load-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.kajo-performance-load-metric{min-width:0;padding:11px 12px;border:1px solid rgba(148,163,184,.12);border-radius:11px;background:rgba(5,12,21,.36)}
-.kajo-performance-load-metric span,.kajo-performance-load-metric small{display:block;color:var(--analysis-muted,#91a0b5);font-size:10px}
-.kajo-performance-load-metric strong{display:block;margin:4px 0;color:var(--analysis-text,#edf3fa);font-size:18px;font-weight:750;font-variant-numeric:tabular-nums}
-.kajo-performance-analysis-link{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:8px 11px;border:1px solid rgba(101,213,195,.28);border-radius:9px;background:rgba(101,213,195,.07);color:#8de5d6;font-size:11px;font-weight:650}
-.kajo-performance-analysis-link:hover{background:rgba(101,213,195,.12)}
-@media(max-width:480px){.kajo-performance-load-grid{gap:6px}.kajo-performance-load-metric{padding:9px}.kajo-performance-load-metric strong{font-size:16px}}
-
-
-/* KAJO V2 · Separate paddling performance by boat class / ergometer. */
-.kajo-performance-class-selector{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
-.kajo-performance-class{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:10px 11px;border:1px solid rgba(148,163,184,.16);border-radius:10px;background:rgba(5,12,21,.34);color:var(--analysis-text,#edf3fa);font-size:12px;font-weight:750;text-align:left;transition:background .16s ease,border-color .16s ease}
-.kajo-performance-class small{color:var(--analysis-muted,#91a0b5);font-size:9px;font-weight:500;white-space:nowrap}
-.kajo-performance-class.is-active{border-color:rgba(101,213,195,.55);background:rgba(101,213,195,.11);box-shadow:inset 0 0 0 1px rgba(101,213,195,.08);color:#9aeee0}
-.kajo-performance-class:focus-visible{outline:2px solid #65d5c3;outline-offset:2px}
-@media(max-width:420px){.kajo-performance-class-selector{gap:5px}.kajo-performance-class{padding:9px 7px;font-size:11px}.kajo-performance-class small{font-size:8px}}
-
-/* KAJO dashboard layout correction: coach copy stacks vertically; health metrics stay circular. */
-#view-dashboard .kajo-home-recommendation{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:stretch!important;
-  justify-content:flex-start!important;
-  gap:5px!important;
-  box-sizing:border-box!important;
-  text-align:left!important;
-}
-#view-dashboard .kajo-home-recommendation > .kajo-coach-compact-heading{
-  display:flex!important;
-  width:100%!important;
-  min-width:0!important;
-  align-self:stretch!important;
-  margin:0!important;
-}
-#view-dashboard .kajo-home-recommendation > #home-training-recommendation,
-#view-dashboard .kajo-home-recommendation > #home-training-recommendation-detail{
-  display:block!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  align-self:stretch!important;
-  margin:0!important;
-  padding:0!important;
-  text-align:left!important;
-  white-space:normal!important;
-  overflow-wrap:anywhere!important;
-}
-#view-dashboard .kajo-home-wearables .kajo-health-circle-item{
-  min-width:0!important;
-  width:100%!important;
-  box-sizing:border-box!important;
-}
-#view-dashboard .kajo-home-wearables .kajo-health-circle-item > .kajo-health-circle{
-  display:grid!important;
-  place-items:center!important;
-  flex:0 0 auto!important;
-  width:clamp(39px,10vw,50px)!important;
-  min-width:clamp(39px,10vw,50px)!important;
-  max-width:clamp(39px,10vw,50px)!important;
-  height:clamp(39px,10vw,50px)!important;
-  min-height:clamp(39px,10vw,50px)!important;
-  max-height:clamp(39px,10vw,50px)!important;
-  aspect-ratio:1 / 1!important;
-  box-sizing:border-box!important;
-  padding:0!important;
-  border-radius:50%!important;
-  align-self:center!important;
-}
-@media(max-width:390px){
-  #view-dashboard .kajo-home-wearables .kajo-health-circle-item > .kajo-health-circle{
-    width:36px!important;
-    min-width:36px!important;
-    max-width:36px!important;
-    height:36px!important;
-    min-height:36px!important;
-    max-height:36px!important;
-  }
-}
-
-
-/* KAJO V2 – kompakte, unverzerrte Karte „Nächster Wettkampf“. */
-#view-dashboard .kajo-home-race{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr) auto!important;
-  grid-template-areas:
-    "heading heading"
-    "main days"
-    "date days"
-    "sport sport"
-    "location location"
-    "rank rank"!important;
-  align-items:center;
-  gap:5px 12px!important;
-  width:100%;
-  min-width:0;
-  padding:13px 14px!important;
-  margin:0;
-  border:1px solid var(--kajo-border,#263449)!important;
-  border-radius:14px!important;
-  background:var(--kajo-surface,#101927)!important;
-  text-align:left;
-  overflow:hidden;
-}
-#view-dashboard .kajo-home-race .kajo-home-section-heading{
-  grid-area:heading;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  min-width:0;
-  margin:0 0 2px;
-}
-#view-dashboard .kajo-home-race-main{
-  grid-area:main;
-  display:flex;
-  align-items:flex-start;
-  gap:9px;
-  min-width:0;
-  padding:0!important;
-}
-#view-dashboard .kajo-home-race-main>svg{
-  flex:0 0 17px;
-  width:17px;
-  height:17px;
-  margin-top:2px;
-}
-#view-dashboard .kajo-home-race-main strong{
-  display:block;
-  min-width:0;
-  overflow-wrap:anywhere;
-  white-space:normal;
-  font-size:clamp(.88rem,2.4vw,1rem);
-  line-height:1.3;
-  font-weight:700;
-}
-#view-dashboard #home-next-race-days{
-  grid-area:days;
-  justify-self:end;
-  align-self:center;
-  max-width:110px;
-  padding:6px 9px;
-  border:1px solid color-mix(in srgb,#7dd3fc 30%,transparent);
-  border-radius:999px;
-  background:color-mix(in srgb,#0ea5e9 10%,transparent);
-  color:#7dd3fc;
-  font-size:.72rem;
-  line-height:1.2;
-  font-weight:700;
-  white-space:nowrap;
-}
-#view-dashboard #home-next-race-date{
-  grid-area:date;
-  min-width:0;
-  color:var(--kajo-text,#e8eef8);
-  font-size:.72rem;
-  line-height:1.35;
-}
-#view-dashboard #home-next-race-sport{
-  grid-area:sport;
-  min-width:0;
-  color:var(--kajo-muted,#94a3b8);
-  font-size:.68rem;
-  line-height:1.35;
-  overflow-wrap:anywhere;
-}
-#view-dashboard #home-next-race-location{
-  grid-area:location;
-  min-width:0;
-  color:var(--kajo-muted,#94a3b8);
-  font-size:.68rem;
-  line-height:1.35;
-  overflow-wrap:anywhere;
-}
-#view-dashboard #home-next-race-rank{
-  grid-area:rank;
-  justify-self:start;
-  width:max-content;
-  max-width:100%;
-  margin-top:2px;
-  white-space:normal;
-  line-height:1.25;
-}
-#view-dashboard .kajo-home-race:disabled{
-  opacity:1;
-  cursor:default;
-}
-@media(max-width:390px){
-  #view-dashboard .kajo-home-race{
-    padding:12px!important;
-    gap:5px 8px!important;
-  }
-  #view-dashboard .kajo-home-race-main strong{font-size:.86rem}
-  #view-dashboard #home-next-race-days{font-size:.67rem;padding:5px 7px}
-}
-
-
-/* KAJO Analyse – Fokus auf eine Kennzahl und ein ruhiges Verlaufsdiagramm. */
-.kajo-analysis-overview .kajo-analysis-primary-panel{
-  padding:16px 17px 13px!important;
-  border:1px solid var(--analysis-border,rgba(148,163,184,.14))!important;
-  border-radius:16px!important;
-  background:linear-gradient(155deg,rgba(18,29,43,.94),rgba(10,17,27,.96))!important;
-  box-shadow:none!important;
-}
-.kajo-analysis-overview .kajo-analysis-trend-heading{
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:14px;
-}
-.kajo-analysis-overview .kajo-analysis-trend-heading>div:first-child{min-width:0}
-.kajo-analysis-overview .kajo-analysis-trend-heading h2{
-  margin:0;
-  color:var(--analysis-text,#edf3fa);
-  font-size:17px;
-  font-weight:730;
-  letter-spacing:-.025em;
-}
-.kajo-analysis-overview .kajo-analysis-trend-heading .kajo-analysis-chart-note{
-  max-width:440px;
-  margin-top:4px;
-  font-size:10px!important;
-}
-.kajo-analysis-overview .kajo-analysis-primary-panel .kajo-analysis-chart-wrap{
-  height:245px!important;
-  min-height:210px;
-  margin-top:9px;
-}
-.kajo-analysis-overview #analysis-overview-metric-switch{
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:6px;
-  margin-top:9px;
-}
-.kajo-analysis-overview #analysis-overview-metric-switch button{
-  min-height:32px;
-  padding:6px 11px!important;
-  border-radius:999px!important;
-  font-size:10px!important;
-}
-.kajo-analysis-overview #analysis-overview-trend-note{
-  max-width:760px;
-  margin-top:8px;
-  font-size:10px!important;
-  line-height:1.45;
-}
-.kajo-analysis-overview #analysis-overview-health-markers{
-  overflow:hidden;
-  max-width:100%;
-  margin-top:3px;
-  opacity:.9;
-}
-.kajo-analysis-overview .kajo-analysis-training-summary{
-  padding:2px 0 0!important;
-}
-.kajo-analysis-overview .kajo-analysis-training-summary .kajo-analysis-section-heading{
-  margin-bottom:9px;
-}
-.kajo-analysis-overview .kajo-analysis-training-summary .kajo-insight-metric{
-  padding:10px 11px!important;
-  border-radius:11px!important;
-  background:rgba(12,20,31,.54)!important;
-  box-shadow:none!important;
-}
-.kajo-analysis-overview .kajo-analysis-training-summary .kajo-insight-metric strong{
-  font-size:19px;
-}
-.kajo-analysis-overview .kajo-analysis-training-summary .kajo-analysis-distribution-block{
-  margin-top:13px;
-  padding-top:12px;
-}
-.kajo-analysis-overview .kajo-analysis-advanced{
-  margin-top:1px;
-}
-@media(max-width:640px){
-  .kajo-analysis-overview .kajo-analysis-primary-panel{padding:13px 12px 11px!important}
-  .kajo-analysis-overview .kajo-analysis-trend-heading{flex-direction:column;gap:8px}
-  .kajo-analysis-overview .kajo-analysis-shared-period{justify-content:flex-start}
-  .kajo-analysis-overview .kajo-analysis-primary-panel .kajo-analysis-chart-wrap{height:215px!important;min-height:190px}
-  .kajo-analysis-overview #analysis-overview-metric-switch{gap:5px}
-  .kajo-analysis-overview #analysis-overview-metric-switch button{padding:6px 9px!important}
-}
-
-
-/* KAJO V2 · definitive removal of the mobile header separator. */
-@media screen and (max-width: 640px) {
-  html body:has(#app-navigation:not(.hidden)) > .kajo-mobile-header,
-  html body:has(#app-navigation:not(.hidden)) > .kajo-mobile-header::before,
-  html body:has(#app-navigation:not(.hidden)) > .kajo-mobile-header::after {
-    border: 0 !important;
-    outline: 0 !important;
-    box-shadow: none !important;
-    filter: none !important;
-  }
-}
-
-/* KAJO Push – Premium performance notification experience */
-#settings-modal .kajo-notifications-page .kajo-settings-group-heading{margin-bottom:14px}
-#settings-modal .kajo-notifications-shell{display:grid;gap:16px;padding:clamp(16px,3vw,24px);background:radial-gradient(ellipse at 92% 0%,rgba(181,43,53,.12),transparent 36%),var(--kajo-surface,#101925)}
-#settings-modal .kajo-notifications-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-#settings-modal .kajo-notifications-topline h3{margin:3px 0 5px;color:var(--kajo-text,#f4f7fa);font-size:17px;font-weight:850;letter-spacing:-.025em}
-#settings-modal .kajo-notifications-topline p:not(.kajo-settings-eyebrow){max-width:520px;color:var(--kajo-muted,#91a0b4);font-size:11px;line-height:1.55}
-#settings-modal .kajo-notifications-mark{width:42px;height:42px;display:grid;place-items:center;flex:0 0 auto;border:1px solid rgba(181,43,53,.3);border-radius:14px;background:linear-gradient(145deg,rgba(181,43,53,.2),rgba(181,43,53,.06));color:#ff858d}
-#settings-modal .kajo-notifications-mark svg{width:19px;height:19px}
-#settings-modal .kajo-notification-preview{position:relative;max-width:560px;padding:14px 15px 12px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:linear-gradient(135deg,#202a36,#151e29);box-shadow:0 12px 30px rgba(0,0,0,.18);color:#f5f7fa}
-#settings-modal .kajo-notification-preview-head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
-#settings-modal .kajo-notification-preview-head img{width:27px;height:27px;border-radius:8px}
-#settings-modal .kajo-notification-preview-head span{display:grid;gap:1px}
-#settings-modal .kajo-notification-preview-head strong{font-size:10px;letter-spacing:.08em}
-#settings-modal .kajo-notification-preview-head small{color:#9eabb9;font-size:8px;letter-spacing:.09em}
-#settings-modal .kajo-notification-preview-head>svg{width:17px;height:17px;margin-left:auto;color:#9eabb9}
-#settings-modal .kajo-notification-preview-title{display:block;font-size:12px;font-weight:800;letter-spacing:-.01em}
-#settings-modal .kajo-notification-preview>p{margin-top:4px;color:#d0d7df;font-size:11px;line-height:1.45}
-#settings-modal .kajo-notification-preview-foot{display:block;margin-top:12px;color:#8492a1;font-size:7px;font-weight:750;letter-spacing:.1em}
-#settings-modal .kajo-push-status{min-height:42px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.035);border-color:rgba(148,163,184,.16);font-size:11px}
-#settings-modal .kajo-push-status-dot{width:8px;height:8px;box-shadow:none}
-#settings-modal .kajo-push-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-#settings-modal .kajo-push-actions button{min-height:38px;border-radius:10px;font-size:10px}
-#settings-modal .kajo-push-actions .kajo-settings-primary{padding-inline:15px}
-#settings-modal .kajo-push-actions .kajo-settings-secondary{background:rgba(148,163,184,.09);border-color:rgba(148,163,184,.2)}
-#settings-modal .kajo-settings-tertiary{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;color:#8f9cac;background:transparent;border:1px solid transparent}
-#settings-modal .kajo-settings-tertiary:hover{color:#fca5a5;background:rgba(248,113,113,.07)}
-#settings-modal .kajo-settings-tertiary svg{width:14px;height:14px}
-#settings-modal .kajo-push-hint{border-radius:10px;padding:10px 12px;background:rgba(96,165,250,.055);border-color:rgba(96,165,250,.13)}
-#settings-modal .kajo-reminders-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#settings-modal .kajo-reminders-heading h4{margin-top:3px;color:var(--kajo-text,#f4f7fa);font-size:14px;font-weight:800}
-#settings-modal .kajo-reminders-heading p:not(.kajo-settings-eyebrow){margin-top:3px;color:var(--kajo-muted,#91a0b4);font-size:10px;line-height:1.45}
-#settings-modal .kajo-reminders-count{display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border:1px solid rgba(181,43,53,.25);border-radius:9px;background:rgba(181,43,53,.1);color:#ff9da3;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
-#settings-modal .kajo-reminder-form{padding:16px;border-radius:13px;background:rgba(5,12,20,.34);border-color:rgba(148,163,184,.15)}
-#settings-modal .kajo-reminder-item{padding:13px;border-radius:12px;background:rgba(255,255,255,.025);border-color:rgba(148,163,184,.14)}
-#settings-modal .kajo-reminder-item-icon{background:rgba(181,43,53,.13);color:#ff8c94}
-#settings-modal .kajo-reminder-actions button{background:rgba(148,163,184,.07);border-color:rgba(148,163,184,.17)}
-html[data-theme="light"] #settings-modal .kajo-notifications-shell{background:radial-gradient(ellipse at 92% 0%,rgba(181,43,53,.07),transparent 36%),#fff}
-html[data-theme="light"] #settings-modal .kajo-notifications-topline h3,html[data-theme="light"] #settings-modal .kajo-reminders-heading h4{color:#17212b}
-html[data-theme="light"] #settings-modal .kajo-notifications-topline p:not(.kajo-settings-eyebrow),html[data-theme="light"] #settings-modal .kajo-reminders-heading p:not(.kajo-settings-eyebrow){color:#687788}
-html[data-theme="light"] #settings-modal .kajo-push-status{background:#f3f6f9;border-color:#e0e6ec}
-html[data-theme="light"] #settings-modal .kajo-reminder-form{background:#f7f9fb;border-color:#e0e6ec}
-html[data-theme="light"] #settings-modal .kajo-reminder-item{background:#f9fafb;border-color:#e3e8ee}
-@media(max-width:600px){#settings-modal .kajo-notifications-shell{gap:13px}#settings-modal .kajo-notifications-topline h3{font-size:15px}#settings-modal .kajo-push-actions{display:grid;grid-template-columns:1fr 1fr}#settings-modal .kajo-push-actions .kajo-settings-primary{grid-column:1/-1}#settings-modal .kajo-push-actions .kajo-settings-tertiary{grid-column:1/-1;min-height:30px}}
