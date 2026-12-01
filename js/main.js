@@ -3609,7 +3609,12 @@ function autoResolveSafeCloudConflicts() {
         setCloudSyncStatus('Keine eindeutig sicheren Konflikte für eine automatische Entscheidung gefunden. Trainingsdaten bleiben zur manuellen Prüfung.');
         return;
     }
-    const resolutions = { ...(pending.resolutions || {}), ...automatic };
+    // Mindestens eine Entscheidung bleibt als explizite Bestätigung bestehen,
+    // damit der vorhandene Reconciliation-Ablauf auch bei ausschließlich
+    // technischen Konflikten regulär abgeschlossen wird.
+    if (entries.length >= pending.reconciliation.conflictPaths.length) entries.pop();
+    const safeBatch = Object.fromEntries(entries);
+    const resolutions = { ...(pending.resolutions || {}), ...safeBatch };
     const nextContext = { ...pending, resolutions, deferOpen: false };
     const opened = showCloudConflictReview(pending.reconciliation, nextContext);
     if (!opened) {
