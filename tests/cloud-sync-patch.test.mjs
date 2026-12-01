@@ -19,7 +19,7 @@ function loadModule(supabase) {
 test('sends only the supplied patch with the expected version and account guard', async () => {
     const calls = [];
     const supabase = {
-        auth: { async getUser() { return { data: { user: { id: 'user-1' } }, error: null }; } },
+        auth: { async getClaims() { return { data: { claims: { sub: 'user-1' } }, error: null }; } },
         async rpc(name, args) {
             calls.push({ name, args });
             return { data: [{ saved: true, current_version: 8, current_updated_at: '2026-11-25T12:00:00Z' }], error: null };
@@ -40,7 +40,7 @@ test('sends only the supplied patch with the expected version and account guard'
 test('does not call the patch RPC when the authenticated account changed', async () => {
     let rpcCalled = false;
     const supabase = {
-        auth: { async getUser() { return { data: { user: { id: 'other-user' } }, error: null }; } },
+        auth: { async getClaims() { return { data: { claims: { sub: 'other-user' } }, error: null }; } },
         async rpc() { rpcCalled = true; return { data: null, error: null }; }
     };
     const { saveCloudSnapshotPatch } = loadModule(supabase);
@@ -53,7 +53,7 @@ test('does not call the patch RPC when the authenticated account changed', async
 
 test('returns a version conflict without overwriting the cloud snapshot', async () => {
     const supabase = {
-        auth: { async getUser() { return { data: { user: { id: 'user-1' } }, error: null }; } },
+        auth: { async getClaims() { return { data: { claims: { sub: 'user-1' } }, error: null }; } },
         async rpc() {
             return { data: [{ saved: false, current_version: 9, current_updated_at: '2026-11-25T12:01:00Z' }], error: null };
         }
@@ -68,7 +68,7 @@ test('returns a version conflict without overwriting the cloud snapshot', async 
 test('rejects empty patches and invalid versions before any network call', async () => {
     let rpcCalled = false;
     const supabase = {
-        auth: { async getUser() { return { data: { user: { id: 'user-1' } }, error: null }; } },
+        auth: { async getClaims() { return { data: { claims: { sub: 'user-1' } }, error: null }; } },
         async rpc() { rpcCalled = true; return { data: null, error: null }; }
     };
     const { saveCloudSnapshotPatch } = loadModule(supabase);
@@ -81,7 +81,7 @@ test('rejects empty patches and invalid versions before any network call', async
 test('uses the existing full snapshot RPC for a new account at version zero', async () => {
     const calls = [];
     const supabase = {
-        auth: { async getUser() { return { data: { user: { id: 'new-user' } }, error: null }; } },
+        auth: { async getClaims() { return { data: { claims: { sub: 'new-user' } }, error: null }; } },
         async rpc(name, args) {
             calls.push({ name, args });
             return { data: [{ saved: true, current_version: 1, current_updated_at: '2026-11-25T12:00:00Z' }], error: null };
