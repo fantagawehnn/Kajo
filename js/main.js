@@ -3606,6 +3606,8 @@ function autoResolveSafeCloudConflicts() {
     );
     const entries = Object.entries(automatic);
     if (!entries.length) {
+        const button = document.getElementById('cloud-conflict-auto-button');
+        if (button) button.textContent = 'Keine sicheren Konflikte gefunden';
         setCloudSyncStatus('Keine eindeutig sicheren Konflikte für eine automatische Entscheidung gefunden. Trainingsdaten bleiben zur manuellen Prüfung.');
         return;
     }
