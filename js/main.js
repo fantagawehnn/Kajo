@@ -3539,55 +3539,53 @@ function showCloudConflictReview(reconciliation, context) {
     confirmButton.onclick = () => { void applyCloudConflictChoices(); };
     host.replaceChildren();
 
-    const unresolved = reconciliation.conflictPaths.filter(rawPath =>
-        !Object.prototype.hasOwnProperty.call(pendingCloudConflictReview.resolutions, rawPath.split(' (')[0])
-    );
-    if (!unresolved.length) return false;
-    const rawPath = unresolved[0];
-    const path = rawPath.split(' (')[0];
-    const completed = reconciliation.conflictPaths.length - unresolved.length;
-    count.textContent = 'Konflikt ' + (completed + 1) + ' von ' + reconciliation.conflictPaths.length
-        + '. Entscheide nur für diesen Eintrag; danach wird der nächste aktuelle Konflikt geladen.';
+    const paths = reconciliation.conflictPaths;
+    count.textContent = paths.length + ' Konflikte. Standardmäßig ist jeweils Cloud ausgewählt. Du kannst einzelne Einträge auf „Lokal“ umstellen und anschließend alles gemeinsam bestätigen.';
+    paths.forEach((rawPath, index) => {
+        const path = rawPath.split(' (')[0];
+        const section = document.createElement('section');
+        section.className = 'rounded-xl border border-slate-700 bg-slate-800/70 p-3 space-y-3';
+        const heading = document.createElement('h3');
+        heading.className = 'text-sm font-semibold text-white break-all';
+        heading.textContent = (index + 1) + '. ' + (path || 'Unbekannter Datenbereich');
+        section.appendChild(heading);
 
-    const section = document.createElement('section');
-    section.className = 'rounded-xl border border-slate-700 bg-slate-800/70 p-3 space-y-3';
-    const heading = document.createElement('h3');
-    heading.className = 'text-sm font-semibold text-white break-all';
-    heading.textContent = path || 'Unbekannter Datenbereich';
-    section.appendChild(heading);
-    const values = document.createElement('div');
-    values.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2';
-    for (const side of ['local', 'cloud']) {
-        const panel = document.createElement('div');
-        panel.className = 'min-w-0 rounded-lg bg-slate-950/70 border border-slate-700 p-2';
-        const label = document.createElement('div');
-        label.className = 'text-xs font-semibold mb-1 ' + (side === 'local' ? 'text-amber-300' : 'text-cyan-300');
-        label.textContent = side === 'local' ? 'Dieses Gerät' : 'Cloud';
-        const pre = document.createElement('pre');
-        pre.className = 'text-[11px] leading-4 text-slate-300 whitespace-pre-wrap break-words max-h-40 overflow-auto';
-        pre.textContent = formatCloudConflictValue(cloudConflictValueAtPath(reconciliation.review[side], path));
-        panel.append(label, pre);
-        values.appendChild(panel);
-    }
-    section.appendChild(values);
-    const choices = document.createElement('div');
-    choices.className = 'flex flex-wrap gap-4 text-xs text-slate-200';
-    for (const side of ['local', 'cloud']) {
-        const label = document.createElement('label');
-        label.className = 'inline-flex items-center gap-2 cursor-pointer';
-        const radio = document.createElement('input');
-        radio.type = 'radio';
-        radio.name = 'cloud-conflict-0';
-        radio.value = side;
-        radio.addEventListener('change', updateCloudConflictApplyState);
-        label.append(radio, document.createTextNode(side === 'local' ? 'Version dieses Geräts behalten' : 'Cloud-Version behalten'));
-        choices.appendChild(label);
-    }
-    section.appendChild(choices);
-    host.appendChild(section);
-    confirmButton.disabled = true;
-    // Bei der Kontoaktivierung Konflikte nur vorbereiten. Das Dashboard bleibt
-    // sichtbar; die Nutzerin öffnet die Prüfung bewusst über „Konflikte ansehen“.
+        const values = document.createElement('div');
+        values.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2';
+        for (const side of ['local', 'cloud']) {
+            const panel = document.createElement('div');
+            panel.className = 'min-w-0 rounded-lg bg-slate-950/70 border border-slate-700 p-2';
+            const label = document.createElement('div');
+            label.className = 'text-xs font-semibold mb-1 ' + (side === 'local' ? 'text-amber-300' : 'text-cyan-300');
+            label.textContent = side === 'local' ? 'Lokal · dieses Gerät' : 'Cloud';
+            const pre = document.createElement('pre');
+            pre.className = 'text-[11px] leading-4 text-slate-300 whitespace-pre-wrap break-words max-h-28 overflow-auto';
+            pre.textContent = formatCloudConflictValue(cloudConflictValueAtPath(reconciliation.review[side], path));
+            panel.append(label, pre);
+            values.appendChild(panel);
+        }
+        section.appendChild(values);
+
+        const choices = document.createElement('div');
+        choices.className = 'flex flex-wrap gap-5 text-xs text-slate-200';
+        for (const side of ['cloud', 'local']) {
+            const label = document.createElement('label');
+            label.className = 'inline-flex items-center gap-2 cursor-pointer';
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'cloud-conflict-' + index;
+            radio.value = side;
+            radio.checked = side === 'cloud';
+            radio.addEventListener('change', updateCloudConflictApplyState);
+            label.append(radio, document.createTextNode(side === 'local' ? 'Lokal behalten' : 'Cloud behalten'));
+            choices.appendChild(label);
+        }
+        section.appendChild(choices);
+        host.appendChild(section);
+    });
+
+    confirmButton.disabled = false;
+    confirmButton.textContent = 'Alle Entscheidungen übernehmen';
     if (!context?.deferOpen) {
         const modal = document.getElementById('cloud-conflict-review-modal');
         modal?.classList.remove('hidden');
@@ -3634,6 +3632,13 @@ function updateCloudConflictApplyState() {
     if (!host || !button) return;
     const names = new Set([...host.querySelectorAll('input[type="radio"]')].map(input => input.name));
     button.disabled = [...names].some(name => !host.querySelector('input[name="' + name + '"]:checked'));
+    const localCount = [...host.querySelectorAll('input[type="radio"]:checked')].filter(input => input.value === 'local').length;
+    const count = document.getElementById('cloud-conflict-review-count');
+    if (count && pendingCloudConflictReview) {
+        count.textContent = pendingCloudConflictReview.reconciliation.conflictPaths.length
+            + ' Konflikte · ' + localCount + ' lokal · '
+            + (pendingCloudConflictReview.reconciliation.conflictPaths.length - localCount) + ' Cloud';
+    }
 }
 function reopenCloudConflictReview() {
     if (pendingCloudConflictReview) {
@@ -3658,22 +3663,24 @@ function applyCloudConflictChoices() {
         return;
     }
 
-    const rawPath = pending.reconciliation.conflictPaths.find(candidate =>
-        !Object.prototype.hasOwnProperty.call(pending.resolutions || {}, candidate.split(' (')[0])
+    const resolutions = { ...(pending.resolutions || {}) };
+    pending.reconciliation.conflictPaths.forEach((rawPath, index) => {
+        const path = rawPath.split(' (')[0];
+        const selected = host.querySelector('input[name="cloud-conflict-' + index + '"]:checked');
+        if (selected) resolutions[path] = selected.value;
+    });
+    const unresolved = pending.reconciliation.conflictPaths.filter(rawPath =>
+        !Object.prototype.hasOwnProperty.call(resolutions, rawPath.split(' (')[0])
     );
-    const path = rawPath?.split(' (')[0];
-    const selected = host.querySelector('input[name="cloud-conflict-0"]:checked');
-    if (!path || !selected) {
-        setCloudSyncStatus('Bitte entscheide zuerst für den angezeigten Konflikt.');
+    if (unresolved.length) {
+        setCloudSyncStatus('Bitte prüfe, ob für alle Konflikte eine Auswahl gesetzt ist.');
         return;
     }
-
-    const resolutions = { ...(pending.resolutions || {}), [path]: selected.value };
     cloudConflictApplyInFlight = true;
     button.disabled = true;
     button.textContent = 'Prüfe aktuelle Daten …';
     closeCloudConflictReview();
-    setCloudSyncStatus('Deine Entscheidung wurde übernommen. Der nächste Konflikt wird mit dem aktuellen Datenstand geprüft.');
+    setCloudSyncStatus('Alle ' + pending.reconciliation.conflictPaths.length + ' Entscheidungen werden gemeinsam mit dem aktuellen Datenstand abgeglichen.');
 
     const runReconciliation = async () => {
         try {
@@ -3738,7 +3745,7 @@ function applyCloudConflictChoices() {
             cloudConflictApplyInFlight = false;
             if (button) {
                 button.disabled = false;
-                button.textContent = 'Entscheidung übernehmen';
+                button.textContent = 'Alle Entscheidungen übernehmen';
             }
             updateCloudConflictApplyState();
         }
