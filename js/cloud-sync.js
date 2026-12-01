@@ -38,9 +38,9 @@ function validateSnapshot(snapshot) {
 export async function fetchCloudSnapshot() {
     requireSupabase();
 
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError) throw cloudSnapshotQueryError(authError, 'Cloud-Snapshot: angemeldeten Benutzer prüfen (auth.getUser)');
-    const userId = authData?.user?.id;
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+    if (claimsError) throw cloudSnapshotQueryError(claimsError, 'Cloud-Snapshot: Sitzungstoken lokal verifizieren (auth.getClaims)');
+    const userId = claimsData?.claims?.sub;
     if (!userId) throw new Error('Für die Cloud-Synchronisierung ist eine Anmeldung erforderlich.');
 
     const { data, error } = await supabase
@@ -68,9 +68,9 @@ export async function fetchCloudSnapshot() {
 export async function fetchCloudSnapshotMetadata() {
     requireSupabase();
 
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError) throw cloudSnapshotQueryError(authError, 'Cloud-Snapshot-Metadaten: angemeldeten Benutzer prüfen (auth.getUser)');
-    const userId = authData?.user?.id;
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+    if (claimsError) throw cloudSnapshotQueryError(claimsError, 'Cloud-Snapshot-Metadaten: Sitzungstoken lokal verifizieren (auth.getClaims)');
+    const userId = claimsData?.claims?.sub;
     if (!userId) throw new Error('Für die Cloud-Synchronisierung ist eine Anmeldung erforderlich.');
 
     const { data, error } = await supabase
@@ -102,10 +102,11 @@ export async function saveCloudSnapshotPatch(patch, expectedVersion, expectedUse
         throw new Error('Für einen Cloud-Patch ist eine bestehende Version erforderlich.');
     }
 
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError) throw cloudSnapshotQueryError(authError, 'Cloud-Patch: angemeldeten Benutzer prüfen (auth.getUser)');
-    if (!authData?.user?.id) throw new Error('Für die Cloud-Synchronisierung ist eine Anmeldung erforderlich.');
-    if (expectedUserId && authData.user.id !== expectedUserId) {
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+    if (claimsError) throw cloudSnapshotQueryError(claimsError, 'Cloud-Patch: Sitzungstoken lokal verifizieren (auth.getClaims)');
+    const authenticatedUserId = claimsData?.claims?.sub;
+    if (!authenticatedUserId) throw new Error('Für die Cloud-Synchronisierung ist eine Anmeldung erforderlich.');
+    if (expectedUserId && authenticatedUserId !== expectedUserId) {
         throw new Error('Das angemeldete Konto hat sich geändert. Der Patch wurde zum Schutz deiner Daten abgebrochen.');
     }
 
@@ -147,10 +148,11 @@ export async function saveCloudSnapshot(snapshot, expectedVersion, expectedUserI
         throw new Error('Ungültige erwartete Cloud-Version.');
     }
 
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError) throw authError;
-    if (!authData?.user?.id) throw new Error('Für die Cloud-Synchronisierung ist eine Anmeldung erforderlich.');
-    if (expectedUserId && authData.user.id !== expectedUserId) {
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+    if (claimsError) throw claimsError;
+    const authenticatedUserId = claimsData?.claims?.sub;
+    if (!authenticatedUserId) throw new Error('Für die Cloud-Synchronisierung ist eine Anmeldung erforderlich.');
+    if (expectedUserId && authenticatedUserId !== expectedUserId) {
         throw new Error('Das angemeldete Konto hat sich geändert. Der Upload wurde zum Schutz deiner Daten abgebrochen.');
     }
 
