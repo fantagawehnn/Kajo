@@ -184,7 +184,7 @@ export function getSafeCloudConflictResolutions(conflictPaths, localSnapshot, cl
     const readPath = (root, path) => {
         let value = root;
         for (const token of path.split('.')) {
-            const match = token.match(/^([^[]+)(?:\\[(.+)\\])?$/);
+            const match = token.match(/^([^[]+)(?:\\[(.+)\])?$/);
             if (!match || value == null) return undefined;
             value = value[match[1]];
             if (match[2]) {
@@ -198,8 +198,8 @@ export function getSafeCloudConflictResolutions(conflictPaths, localSnapshot, cl
     for (const rawPath of Array.isArray(conflictPaths) ? conflictPaths : []) {
         const path = String(rawPath).split(' (')[0];
         // Der Importzeitpunkt ist nur ein technischer Zeitstempel, kein Trainingswert.
-        if (!/^(?:activities\\[.*?\\]\\.)?garminJsonImportedAt$/.test(path)
-            && !/^activities\\[.*?\\]\\.garminJsonImportedAt$/.test(path)) continue;
+        if (!/^(?:activities\[.*?\]\\.)?garminJsonImportedAt$/.test(path)
+            && !/^activities\[.*?\]\\.garminJsonImportedAt$/.test(path)) continue;
         const localValue = readPath(localSnapshot, path);
         const cloudValue = readPath(cloudSnapshot, path);
         const localTime = typeof localValue === 'string' ? Date.parse(localValue) : NaN;
