@@ -25,7 +25,7 @@ import { uploadGarminExportArchive, renderGarminExportArchiveHistory, analyzeGar
 import { importGarminExportArchive } from './garmin-export-import.js?v=3';
 import { mergeProfileSnapshots } from './profile-merge.js?v=1';
 import { fetchCloudSnapshot, fetchCloudSnapshotMetadata, saveCloudSnapshot, saveCloudSnapshotPatch } from './cloud-sync.js?v=2';
-import { mergeCloudSnapshots, cloudSnapshotsEqual, withCloudActivityIds, createCloudSnapshotPatch } from './cloud-merge.js?v=3';
+import { mergeCloudSnapshots, cloudSnapshotsEqual, withCloudActivityIds, createCloudSnapshotPatch, getSafeCloudConflictResolutions } from './cloud-merge.js?v=4';
 import { fetchCloudActivities, fetchCloudActivityDelta, getCloudActivityWatermark, mergeCloudActivityRows, getCloudActivityIds, getActivityConflictLabel, mergeCloudActivities, syncCloudActivities } from './cloud-activities.js?v=4';
 import { computePerformanceTimeline } from './calculations.js?v=1';
 import { sanitizeGarminActivityTelemetry, getGarminHeartRateSeries } from './data-source.js';
@@ -3595,6 +3595,32 @@ function showCloudConflictReview(reconciliation, context) {
     }
     return true;
 }
+
+function autoResolveSafeCloudConflicts() {
+    const pending = pendingCloudConflictReview;
+    if (!pending?.reconciliation?.conflictPaths?.length) return;
+    const automatic = getSafeCloudConflictResolutions(
+        pending.reconciliation.conflictPaths,
+        pending.reconciliation.review?.local,
+        pending.reconciliation.review?.cloud
+    );
+    const entries = Object.entries(automatic);
+    if (!entries.length) {
+        setCloudSyncStatus('Keine eindeutig sicheren Konflikte für eine automatische Entscheidung gefunden. Trainingsdaten bleiben zur manuellen Prüfung.');
+        return;
+    }
+    const resolutions = { ...(pending.resolutions || {}), ...automatic };
+    const nextContext = { ...pending, resolutions, deferOpen: false };
+    const opened = showCloudConflictReview(pending.reconciliation, nextContext);
+    if (!opened) {
+        setCloudSyncStatus('Sichere Konflikte wurden vorgemerkt. Es sind keine weiteren manuellen Konflikte vorhanden; bitte erneut prüfen.');
+        return;
+    }
+    setCloudSyncStatus(entries.length + ' technische Garmin-Importzeitstempel sicher vorgemerkt. Alle übrigen Konflikte benötigen weiterhin deine Entscheidung.');
+    const button = document.getElementById('cloud-conflict-auto-button');
+    if (button) button.textContent = 'Sichere Konflikte geprüft (' + entries.length + ')';
+}
+
 function updateCloudConflictApplyState() {
     const host = document.getElementById('cloud-conflict-review-list');
     const button = document.getElementById('cloud-conflict-apply-button');
@@ -4625,6 +4651,7 @@ if (supabase) {
 // ------------------------------------------------------------
 Object.assign(window, {
     closeCloudConflictReview,
+    autoResolveSafeCloudConflicts,
     reopenCloudConflictReview,
     applyCloudConflictChoices,
     openDailyHrActivityModal,
