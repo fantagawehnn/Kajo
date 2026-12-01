@@ -184,13 +184,14 @@ export function getSafeCloudConflictResolutions(conflictPaths, localSnapshot, cl
     const readPath = (root, path) => {
         let value = root;
         for (const token of path.split('.')) {
-            const match = token.match(/^([^[]+)(?:\\[(.+)\])?$/);
-            if (!match || value == null) return undefined;
-            value = value[match[1]];
-            if (match[2]) {
-                const key = match[2].replace(/^id:/, '');
-                if (Array.isArray(value)) value = value.find(item => String(item?.id) === key);
-                else return undefined;
+            if (value == null) return undefined;
+            const bracketIndex = token.indexOf('[');
+            const property = bracketIndex < 0 ? token : token.slice(0, bracketIndex);
+            value = value[property];
+            if (bracketIndex >= 0) {
+                if (!token.endsWith(']') || !Array.isArray(value)) return undefined;
+                const key = token.slice(bracketIndex + 1, -1).replace(/^id:/, '');
+                value = value.find(item => String(item?.id) === key);
             }
         }
         return value;
@@ -198,8 +199,9 @@ export function getSafeCloudConflictResolutions(conflictPaths, localSnapshot, cl
     for (const rawPath of Array.isArray(conflictPaths) ? conflictPaths : []) {
         const path = String(rawPath).split(' (')[0];
         // Der Importzeitpunkt ist nur ein technischer Zeitstempel, kein Trainingswert.
-        if (!/^(?:activities\[.*?\]\\.)?garminJsonImportedAt$/.test(path)
-            && !/^activities\[.*?\]\\.garminJsonImportedAt$/.test(path)) continue;
+        const isImportTimestamp = path === 'garminJsonImportedAt'
+            || (path.startsWith('activities[') && path.endsWith('].garminJsonImportedAt'));
+        if (!isImportTimestamp) continue;
         const localValue = readPath(localSnapshot, path);
         const cloudValue = readPath(cloudSnapshot, path);
         const localTime = typeof localValue === 'string' ? Date.parse(localValue) : NaN;
