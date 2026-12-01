@@ -9601,3 +9601,63 @@ body.kajo-modal-open { overflow: hidden !important; }
 @media(prefers-reduced-motion:reduce){
   #view-dashboard.kajo-home .kajo-ring{transition:none!important}
 }
+
+
+/* Dashboard polish: align the coach copy and restore perfectly round health indicators. */
+#view-dashboard .kajo-home-recommendation{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:"heading" "title" "detail"!important;
+  align-items:start!important;
+  justify-items:stretch!important;
+  row-gap:5px!important;
+  padding:12px 14px!important;
+}
+#view-dashboard .kajo-coach-compact-heading{
+  grid-area:heading!important;
+  width:100%;
+  min-height:18px;
+}
+#view-dashboard .kajo-home-recommendation>#home-training-recommendation{
+  grid-area:title!important;
+  display:block;
+  width:100%;
+  margin:0!important;
+  padding-left:22px;
+  text-align:left!important;
+}
+#view-dashboard .kajo-home-recommendation>#home-training-recommendation-detail{
+  grid-area:detail!important;
+  display:block;
+  width:100%;
+  margin:0!important;
+  padding-left:22px;
+  text-align:left!important;
+}
+#view-dashboard .kajo-home-wearables .kajo-health-circle-item .kajo-health-circle{
+  box-sizing:border-box!important;
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 auto!important;
+  width:clamp(39px,10vw,50px)!important;
+  height:clamp(39px,10vw,50px)!important;
+  min-width:0!important;
+  min-height:0!important;
+  aspect-ratio:1/1!important;
+  padding:0!important;
+  border-radius:50%!important;
+  border-style:solid!important;
+  border-width:1.5px!important;
+  background:transparent!important;
+}
+#view-dashboard .kajo-home-wearables .kajo-health-circle-item .kajo-health-circle strong{
+  display:block;
+  line-height:1;
+  text-align:center;
+}
+@media(max-width:390px){
+  #view-dashboard .kajo-home-wearables .kajo-health-circle-item .kajo-health-circle{
+    width:36px!important;
+    height:36px!important;
+  }
+}
