@@ -186,8 +186,10 @@ export async function fetchCloudActivities(client, userId, options = {}) {
     // Activity payloads can be large (including long interval/workout arrays).
     // Use small, sequential keyset pages: OFFSET becomes increasingly expensive
     // for large accounts and can time out on later pages.
-    const requestedPageSize = Math.floor(Number(options.pageSize) || 25);
-    const pageSize = Math.min(50, Math.max(1, requestedPageSize));
+    // FIT-/Intervall-Payloads können pro Aktivität über 1 MB groß sein.
+    // Kleine Standardseiten vermeiden PostgREST-Timeouts beim JSON-Aggregieren.
+    const requestedPageSize = Math.floor(Number(options.pageSize) || 5);
+    const pageSize = Math.min(10, Math.max(1, requestedPageSize));
     const { count, error: countError } = await client
         .from('activities')
         .select('record_id', { count: 'exact', head: true })
