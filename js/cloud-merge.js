@@ -173,6 +173,43 @@ function mergeNode(base, local, cloud, hasBase, path, conflicts, resolutions = {
     return clone(local);
 }
 
+
+/**
+ * Automatische Konfliktlösung ausschließlich für unkritische Garmin-Importmetadaten.
+ * Fachliche Aktivitätsdaten (Name, Startzeit, Dauer, Distanz, Sportart, Notizen,
+ * Belastungswerte und Telemetrie) werden bewusst nie automatisch entschieden.
+ */
+export function getSafeCloudConflictResolutions(conflictPaths, localSnapshot, cloudSnapshot) {
+    const resolutions = {};
+    const readPath = (root, path) => {
+        let value = root;
+        for (const token of path.split('.')) {
+            const match = token.match(/^([^[]+)(?:\\[(.+)\\])?$/);
+            if (!match || value == null) return undefined;
+            value = value[match[1]];
+            if (match[2]) {
+                const key = match[2].replace(/^id:/, '');
+                if (Array.isArray(value)) value = value.find(item => String(item?.id) === key);
+                else return undefined;
+            }
+        }
+        return value;
+    };
+    for (const rawPath of Array.isArray(conflictPaths) ? conflictPaths : []) {
+        const path = String(rawPath).split(' (')[0];
+        // Der Importzeitpunkt ist nur ein technischer Zeitstempel, kein Trainingswert.
+        if (!/^(?:activities\\[.*?\\]\\.)?garminJsonImportedAt$/.test(path)
+            && !/^activities\\[.*?\\]\\.garminJsonImportedAt$/.test(path)) continue;
+        const localValue = readPath(localSnapshot, path);
+        const cloudValue = readPath(cloudSnapshot, path);
+        const localTime = typeof localValue === 'string' ? Date.parse(localValue) : NaN;
+        const cloudTime = typeof cloudValue === 'string' ? Date.parse(cloudValue) : NaN;
+        if (!Number.isFinite(localTime) || !Number.isFinite(cloudTime)) continue;
+        resolutions[path] = localTime >= cloudTime ? 'local' : 'cloud';
+    }
+    return resolutions;
+}
+
 export function mergeCloudSnapshots(baseSnapshot, localSnapshot, cloudSnapshot, resolutions = {}) {
     if (!localSnapshot || typeof localSnapshot !== 'object' || Array.isArray(localSnapshot)) {
         throw new Error('Der lokale KAJO-Datenstand ist ungültig.');
