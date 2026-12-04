@@ -25,7 +25,7 @@ import { uploadGarminExportArchive, renderGarminExportArchiveHistory, analyzeGar
 import { importGarminExportArchive } from './garmin-export-import.js?v=3';
 import { mergeProfileSnapshots } from './profile-merge.js?v=1';
 import { fetchCloudSnapshot, fetchCloudSnapshotMetadata, saveCloudSnapshot, saveCloudSnapshotPatch } from './cloud-sync.js?v=3';
-import { mergeCloudSnapshots, cloudSnapshotsEqual, withCloudActivityIds, createCloudSnapshotPatch, getSafeCloudConflictResolutions } from './cloud-merge.js?v=4';
+import { mergeCloudSnapshots, cloudSnapshotsEqual, withCloudActivityIds, createCloudSnapshotPatch, getSafeCloudConflictResolutions, createCloudSnapshotForUpload } from './cloud-merge.js?v=4';
 import { fetchCloudActivities, fetchCloudActivityDelta, getCloudActivityWatermark, mergeCloudActivityRows, getCloudActivityIds, getActivityConflictLabel, mergeCloudActivities, syncCloudActivities } from './cloud-activities.js?v=5';
 import { computePerformanceTimeline } from './calculations.js?v=1';
 import { sanitizeGarminActivityTelemetry, getGarminHeartRateSeries } from './data-source.js';
@@ -3002,11 +3002,11 @@ async function reconcileCloudState(userId, initialCloudSnapshot, initialCloudAct
         // werden hochgeladen. Bestehende Cloud-Zeilen bleiben unverändert.
         const activityUpload = await syncCloudActivities(supabase, userId, activitiesToUpload);
         ensureCurrent();
-        const cloudPayload = {
-            ...mergedSnapshot,
-            activityIds: getCloudActivityIds(userId, mergedActivities),
-            activities: []
-        };
+        // Check-ins stay on this device; the upload serializer excludes them.
+        const cloudPayload = createCloudSnapshotForUpload(
+            mergedSnapshot,
+            getCloudActivityIds(userId, mergedActivities)
+        );
 
         // Neue Konten besitzen noch keinen user_data-Datensatz (Version 0).
         // Für den Erst-Upload bleibt deshalb der bestehende Insert-/CAS-Pfad aktiv.

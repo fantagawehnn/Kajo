@@ -7,9 +7,9 @@ import assert from 'node:assert/strict';
 const sourcePath = fileURLToPath(new URL('../js/cloud-merge.js', import.meta.url));
 const source = readFileSync(sourcePath, 'utf8')
     .replace(/export function/g, 'function')
-    + '\nmodule.exports = { mergeCloudSnapshots };';
+    + '\nmodule.exports = { mergeCloudSnapshots, createCloudSnapshotForUpload };';
 
-const { mergeCloudSnapshots } = (() => {
+const { mergeCloudSnapshots, createCloudSnapshotForUpload } = (() => {
     const sandbox = { module: { exports: {} } };
     vm.runInNewContext(source, sandbox, { filename: 'cloud-merge.js' });
     return sandbox.module.exports;
@@ -47,4 +47,22 @@ test('local checkins stay local even if a saved conflict choice says cloud', () 
 
     assert.deepEqual(JSON.parse(JSON.stringify(result.snapshot.checkins)), local.checkins);
     assert.deepEqual(JSON.parse(JSON.stringify(result.snapshot.health)), cloud.health);
+});
+
+
+test('never uploads daily self-checkins in a cloud snapshot', () => {
+    const localSnapshot = {
+        checkins: { today: { fatigue: 4 } },
+        health: { hrv: 58 },
+        profile: { name: 'Athlete' },
+        activities: [{ id: 'legacy' }]
+    };
+    const payload = createCloudSnapshotForUpload(localSnapshot, ['garmin-1']);
+
+    assert.equal(Object.prototype.hasOwnProperty.call(payload, 'checkins'), false);
+    assert.deepEqual(JSON.parse(JSON.stringify(payload.health)), localSnapshot.health);
+    assert.deepEqual(JSON.parse(JSON.stringify(payload.profile)), localSnapshot.profile);
+    assert.deepEqual(JSON.parse(JSON.stringify(payload.activityIds)), ['garmin-1']);
+    assert.deepEqual(JSON.parse(JSON.stringify(payload.activities)), []);
+    assert.deepEqual(localSnapshot.checkins, { today: { fatigue: 4 } });
 });

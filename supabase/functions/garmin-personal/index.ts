@@ -938,19 +938,50 @@ async function syncSingleActivityFiles(admin: ReturnType<typeof createClient>, u
 }
 
 async function garminToken(apiKey: string): Promise<string> {
-  const response = await fetch(
-    "https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token",
-    { method: "POST", headers: { Authorization: `ApiKey ${apiKey}` } },
-  );
-  if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(`Garmin hat den Schlüssel nicht bestätigt (HTTP ${response.status}). ${detail.slice(0, 250)}`);
+  const endpoint = "https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token";
+  let responseBody = "";
+  let responseStatus = 0;
+
+  // Garmin can return transient 5xx responses from its token service.
+  // Retry only server/network failures; a rejected key (4xx) is never retried.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { Authorization: `ApiKey ${apiKey}` },
+        signal: AbortSignal.timeout(15000),
+      });
+      responseStatus = response.status;
+      responseBody = await response.text();
+
+      if (response.ok) break;
+      if (response.status >= 500 && attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 700 : 1500));
+        continue;
+      }
+      if (response.status >= 500) {
+        throw new Error(`Der Garmin-Token-Dienst ist vorübergehend nicht erreichbar (HTTP ${response.status}). Der Schlüssel wurde dadurch nicht als ungültig bewertet. ${responseBody.slice(0, 180)}`);
+      }
+      throw new Error(`Garmin hat den Schlüssel nicht bestätigt (HTTP ${response.status}). ${responseBody.slice(0, 250)}`);
+    } catch (error) {
+      if (error instanceof Error && /Garmin-(?:Token-Dienst|hat den Schlüssel)/.test(error.message)) throw error;
+      if (attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 700 : 1500));
+        continue;
+      }
+      throw new Error("Der Garmin-Token-Dienst konnte nach drei Versuchen nicht erreicht werden. Der Schlüssel wurde nicht als ungültig bewertet. " + (error instanceof Error ? error.message : String(error)));
+    }
   }
+
+  if (responseStatus < 200 || responseStatus >= 300) {
+    throw new Error("Der Garmin-Token-Dienst lieferte keine erfolgreiche Antwort (HTTP " + responseStatus + ").");
+  }
+
   // Garmin may return the access token as plain text rather than a JSON object.
-  const responseBody = (await response.text()).trim();
-  let token = responseBody;
+  const body = responseBody.trim();
+  let token = body;
   try {
-    const payload = JSON.parse(responseBody);
+    const payload = JSON.parse(body);
     if (typeof payload === "string") {
       token = payload;
     } else if (payload && typeof payload === "object") {
