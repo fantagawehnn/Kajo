@@ -62,3 +62,13 @@ test('scheduled background sync prioritizes activities and bounds overnight heal
   assert.ok(handler.indexOf("syncGarminActivitiesAutomaticBatch") < handler.indexOf("syncGarminHealthHistoryBatch"));
   assert.doesNotMatch(handler, /garmin_rate_limited_during_health_sync/);
 });
+
+
+test('Garmin Personal API access tokens are encrypted and reused until near expiry', () => {
+  assert.match(source, /function garminTokenExpiresAt\(token: string\)/);
+  assert.match(source, /async function getGarminAccessToken\([\s\S]*?encrypted_access_token[\s\S]*?access_token_expires_at/);
+  assert.match(source, /expiresAt > Date\.now\(\) \+ 5 \* 60 \* 1000/);
+  assert.match(source, /encryptSecret\(token\)/);
+  assert.match(source, /encrypted_access_token: encryptedToken\.ciphertext/);
+  assert.match(source, /const token = await getGarminAccessToken\(admin, userId\)/);
+});
