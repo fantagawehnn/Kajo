@@ -3002,8 +3002,12 @@ async function reconcileCloudState(userId, initialCloudSnapshot, initialCloudAct
         // werden hochgeladen. Bestehende Cloud-Zeilen bleiben unverändert.
         const activityUpload = await syncCloudActivities(supabase, userId, activitiesToUpload);
         ensureCurrent();
+        // Self-monitoring / daily check-ins are intentionally device-local.
+        // Never include them in a cloud snapshot upload, even though the local
+        // merged snapshot retains them for the current device.
+        const { checkins: _deviceLocalCheckins, ...cloudSnapshotData } = mergedSnapshot;
         const cloudPayload = {
-            ...mergedSnapshot,
+            ...cloudSnapshotData,
             activityIds: getCloudActivityIds(userId, mergedActivities),
             activities: []
         };
