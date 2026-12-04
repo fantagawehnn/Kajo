@@ -273,3 +273,16 @@ export function createCloudSnapshotPatch(targetSnapshot, currentSnapshot) {
     }
     return patch;
 }
+
+/**
+ * Builds the snapshot payload for cloud persistence. Daily self-check-ins are
+ * intentionally device-local and must never be uploaded from this device.
+ */
+export function createCloudSnapshotForUpload(snapshot, activityIds) {
+    const { checkins: _deviceLocalCheckins, ...cloudSnapshotData } = snapshot || {};
+    return {
+        ...cloudSnapshotData,
+        activityIds,
+        activities: []
+    };
+}
