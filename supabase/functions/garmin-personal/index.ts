@@ -1613,31 +1613,30 @@ Deno.serve(async (req) => {
               };
             };
 
-            // Refresh yesterday and today so overnight values are complete
-            // even if an earlier app sync fetched them too soon.
+            // Process activities first. The health refresh can be comparatively
+            // expensive and previously ran first, so an Edge Function time limit
+            // could prevent the activity cursor from advancing at all.
+            let activitySync;
+            try {
+              activitySync = await syncGarminActivitiesAutomaticBatch(
+                admin, connection.user_id, today, assertLock
+              );
+            } catch (error) {
+              activitySync = captureSyncError(error);
+            }
+
+            // Refresh only yesterday's health data per scheduled invocation.
+            // Today's values are refreshed tomorrow, when they become yesterday.
+            // This keeps the scheduled run bounded and avoids a two-day health
+            // refresh repeatedly timing out before its cursor can be committed.
             let healthSync;
             try {
               healthSync = await syncGarminHealthHistoryBatch(
-                admin, connection.user_id, yesterday, today, true, true,
-                2, "health_morning", false, assertLock
+                admin, connection.user_id, yesterday, yesterday, true, true,
+                1, "health_morning", false, assertLock
               );
             } catch (error) {
               healthSync = captureSyncError(error);
-            }
-
-            // Prioritize overnight health data. Defer activity requests if
-            // Garmin rate-limits the account during the health refresh.
-            let activitySync;
-            if (healthSync?.status === "rate_limited" || healthSync?.rateLimited === true) {
-              activitySync = { status: "deferred", reason: "garmin_rate_limited_during_health_sync" };
-            } else {
-              try {
-                activitySync = await syncGarminActivitiesAutomaticBatch(
-                  admin, connection.user_id, today, assertLock
-                );
-              } catch (error) {
-                activitySync = captureSyncError(error);
-              }
             }
 
             const partial = ["error", "rate_limited", "partial"].includes(String(healthSync?.status || ""))
