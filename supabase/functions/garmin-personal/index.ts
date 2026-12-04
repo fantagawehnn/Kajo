@@ -1636,6 +1636,13 @@ Deno.serve(async (req) => {
                 1, "health_morning", false, assertLock
               );
             } catch (error) {
+              const message = error instanceof Error ? error.message : String(error);
+              const { error: stateUpdateError } = await admin.from("garmin_sync_state").update({
+                status: "error",
+                last_error: message.slice(0, 300),
+                updated_at: new Date().toISOString(),
+              }).eq("user_id", connection.user_id).eq("sync_type", "health_morning");
+              if (stateUpdateError) throw stateUpdateError;
               healthSync = captureSyncError(error);
             }
 
