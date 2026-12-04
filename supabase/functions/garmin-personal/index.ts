@@ -87,6 +87,55 @@ function isEmptyGarminPayload(payload: unknown): boolean {
   return false;
 }
 
+function garminTokenExpiresAt(token: string): string {
+  try {
+    const payloadPart = token.split(".")[1];
+    if (!payloadPart) throw new Error("JWT payload fehlt");
+    const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const payload = JSON.parse(atob(padded));
+    if (typeof payload.exp === "number" && Number.isFinite(payload.exp)) {
+      return new Date(payload.exp * 1000).toISOString();
+    }
+  } catch {
+    // Use a conservative fallback below when the token is not a readable JWT.
+  }
+  return new Date(Date.now() + 23 * 60 * 60 * 1000).toISOString();
+}
+
+async function getGarminAccessToken(
+  admin: ReturnType<typeof createClient>,
+  userId: string,
+): Promise<string> {
+  const { data: credential, error } = await admin
+    .from("garmin_personal_credentials")
+    .select("encrypted_api_key,encryption_iv,encrypted_access_token,access_token_iv,access_token_expires_at")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!credential) throw new Error("Für dieses Konto ist kein Garmin-Schlüssel hinterlegt.");
+
+  const expiresAt = typeof credential.access_token_expires_at === "string"
+    ? Date.parse(credential.access_token_expires_at)
+    : NaN;
+  if (credential.encrypted_access_token && credential.access_token_iv &&
+      Number.isFinite(expiresAt) && expiresAt > Date.now() + 5 * 60 * 1000) {
+    return await decryptSecret(credential.encrypted_access_token, credential.access_token_iv);
+  }
+
+  const apiKey = await decryptSecret(credential.encrypted_api_key, credential.encryption_iv);
+  const token = await garminToken(apiKey);
+  const encryptedToken = await encryptSecret(token);
+  const { error: saveError } = await admin.from("garmin_personal_credentials").update({
+    encrypted_access_token: encryptedToken.ciphertext,
+    access_token_iv: encryptedToken.iv,
+    access_token_expires_at: garminTokenExpiresAt(token),
+    updated_at: new Date().toISOString(),
+  }).eq("user_id", userId);
+  if (saveError) throw saveError;
+  return token;
+}
+
 async function syncGarminHealthDay(
   admin: ReturnType<typeof createClient>,
   userId: string,
@@ -103,8 +152,7 @@ async function syncGarminHealthDay(
   if (credentialError) throw credentialError;
   if (!credential) throw new Error("Für dieses Konto ist kein Garmin-Schlüssel hinterlegt.");
 
-  const apiKey = await decryptSecret(credential.encrypted_api_key, credential.encryption_iv);
-  const token = await garminToken(apiKey);
+  const token = await getGarminAccessToken(admin, userId);
   const endpoints = [
     { type: "menstrual_cycle_summary", path: `/periodichealth-service/menstrualcycle/summary/${date}` },
     { type: "menstrual_cycle_day_view", path: `/periodichealth-service/menstrualcycle/dayview/${date}?todayDate=${new Date().toISOString().slice(0, 10)}` },
@@ -739,8 +787,7 @@ async function syncActivityFilesBatch(
   if (credentialError) throw credentialError;
   if (!credential) throw new Error("Für dieses Konto ist kein Garmin-Schlüssel hinterlegt.");
 
-  const apiKey = await decryptSecret(credential.encrypted_api_key, credential.encryption_iv);
-  const token = await garminToken(apiKey);
+  const token = await getGarminAccessToken(admin, userId);
   const results = [];
 
   for (const activity of selected) {
@@ -887,8 +934,7 @@ async function syncSingleActivityFiles(admin: ReturnType<typeof createClient>, u
   if (credentialError) throw credentialError;
   if (!credential) throw new Error("Für dieses Konto ist kein Garmin-Schlüssel hinterlegt.");
 
-  const apiKey = await decryptSecret(credential.encrypted_api_key, credential.encryption_iv);
-  const token = await garminToken(apiKey);
+  const token = await getGarminAccessToken(admin, userId);
 
   const [activityDetail, activityWorkouts, fitFile] = await Promise.all([
     garminGet(token, `/activity-service/activity/${encodeURIComponent(activityId)}`),
@@ -1015,8 +1061,7 @@ async function syncGarminActivitiesForUser(
   if (credentialError) throw credentialError;
   if (!credential) return { userId, status: "skipped", reason: "no_credential", fetched: 0, stored: 0 };
 
-  const apiKey = await decryptSecret(credential.encrypted_api_key, credential.encryption_iv);
-  const token = await garminToken(apiKey);
+  const token = await getGarminAccessToken(admin, userId);
   const pageSize = 100;
   const maxPages = 20;
   const scanWindowDays = Math.max(1, Math.min(14, Math.floor(scanWindowDaysInput) || 14));
@@ -1681,13 +1726,17 @@ Deno.serve(async (req) => {
       if (apiKey.length < 20 || apiKey.length > 500) return json(400, { error: "Der Garmin-Schlüssel hat ein unerwartetes Format." });
 
       // Validate first; never persist a key that Garmin did not accept.
-      await garminToken(apiKey);
+      const accessToken = await garminToken(apiKey);
+      const encryptedAccessToken = await encryptSecret(accessToken);
       const encrypted = await encryptSecret(apiKey);
       const { error: saveError } = await admin.from("garmin_personal_credentials").upsert({
         user_id: userId,
         encrypted_api_key: encrypted.ciphertext,
         encryption_iv: encrypted.iv,
         key_version: 1,
+        encrypted_access_token: encryptedAccessToken.ciphertext,
+        access_token_iv: encryptedAccessToken.iv,
+        access_token_expires_at: garminTokenExpiresAt(accessToken),
         updated_at: new Date().toISOString(),
       }, { onConflict: "user_id" });
       if (saveError) throw saveError;
@@ -1805,8 +1854,7 @@ Deno.serve(async (req) => {
       if (credentialError) throw credentialError;
       if (!credential) return json(409, { error: "Für dieses Konto ist kein Garmin-Schlüssel hinterlegt." });
 
-      const apiKey = await decryptSecret(credential.encrypted_api_key, credential.encryption_iv);
-      const token = await garminToken(apiKey);
+      const token = await getGarminAccessToken(admin, userId);
 
       const today = new Date();
       const endDate = typeof body.endDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.endDate)
@@ -1858,8 +1906,7 @@ Deno.serve(async (req) => {
       if (credentialError) throw credentialError;
       if (!credential) return json(409, { error: "Für dieses Konto ist kein Garmin-Schlüssel hinterlegt." });
 
-      const apiKey = await decryptSecret(credential.encrypted_api_key, credential.encryption_iv);
-      const token = await garminToken(apiKey);
+      const token = await getGarminAccessToken(admin, userId);
       const remote = await garminGet(token, `/activity-service/activity/${encodeURIComponent(activityId)}`);
 
       // Separate read-only probe for the activity time-series/detail endpoint.
@@ -1934,8 +1981,7 @@ Deno.serve(async (req) => {
       if (credentialError) throw credentialError;
       if (!credential) return json(409, { error: "Für dieses Konto ist kein Garmin-Schlüssel hinterlegt." });
 
-      const apiKey = await decryptSecret(credential.encrypted_api_key, credential.encryption_iv);
-      const token = await garminToken(apiKey);
+      const token = await getGarminAccessToken(admin, userId);
       const remoteDetails = await garminGet(token, `/activity-service/activity/${encodeURIComponent(activityId)}/details`);
       if (!remoteDetails || typeof remoteDetails !== "object") {
         return json(422, { error: "Garmin hat keine Aktivitätszeitreihe geliefert." });
@@ -1960,8 +2006,7 @@ Deno.serve(async (req) => {
         .maybeSingle();
       if (credentialError) throw credentialError;
       if (!credential) return json(409, { error: "Für dieses Konto ist kein Garmin-Schlüssel hinterlegt." });
-      const apiKey = await decryptSecret(credential.encrypted_api_key, credential.encryption_iv);
-      const token = await garminToken(apiKey);
+      const token = await getGarminAccessToken(admin, userId);
       const zipBase64 = await garminDownloadFit(token, activityId);
       return json(200, { ok: true, activityId, zipBase64 });
     }
