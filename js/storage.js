@@ -497,7 +497,7 @@ export function saveActivitiesToLocalStorage() {
  */
 export async function persistGarminTelemetryForActivity(activityId, telemetry, expectedUserId = activeUserId) {
     const id = String(activityId ?? '').replace(/^garmin-/, '');
-    if (!/^\\d+$/.test(id)) throw new Error('Ungültige Garmin-Aktivitäts-ID für den lokalen Telemetrie-Cache.');
+    if (!/^\d+$/.test(id)) throw new Error('Ungültige Garmin-Aktivitäts-ID für den lokalen Telemetrie-Cache.');
     if (!telemetry || typeof telemetry !== 'object' || Array.isArray(telemetry)) {
         throw new Error('Die Garmin-Telemetrie ist kein gültiger Datensatz.');
     }
