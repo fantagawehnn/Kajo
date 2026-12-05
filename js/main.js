@@ -47,7 +47,7 @@ import { openDailyHrActivityModal, closeDailyHrActivityModal, previewDailyHrActi
 import { addRace, deleteRace, renderRaces, toggleRaceModal, openNextRaceDetail, closeRaceDetail, toggleRaceResultsForm, addRaceResult, deleteRaceResult } from './competitions.js?v=7';
 import { closeStrengthModal, deleteStrengthLog, openStrengthModal, renderStrengthView, saveStrengthWorkout } from './strength.js?v=5';
 import { initializeSettings, openSettingsModal, closeSettingsModal, addCustomSport, addCustomCategory, saveSettings, saveTelemetrySettings, selectSettingsColor, previewHeartRateZones, renderCalendarSeasonSettings, saveCalendarSeason, deleteCalendarSeason, newCalendarSeason, editCalendarSeason, setCalendarSeasonActive } from './settings.js?v=14';
-import { exportDatabaseBackup, inspectDatabaseBackup, importDatabaseBackup, loadStateForUser, deactivateUserStorage, saveDataToLocalStorage, saveActivitiesToLocalStorage, getUserLocalSetting, setUserLocalSetting, getUserDataSnapshot, applyCloudDataSnapshot, loadCloudSyncBaseline, saveCloudSyncBaseline, getPendingLocalSync, clearPendingLocalSync, flushLocalPersistence, getGarminTelemetryRecordsForCloud, mergeGarminTelemetryRecords, clearLocalGarminTelemetryCache, loadDeferredStateForUser } from './storage.js?v=8';
+import { exportDatabaseBackup, inspectDatabaseBackup, importDatabaseBackup, loadStateForUser, deactivateUserStorage, saveDataToLocalStorage, saveActivitiesToLocalStorage, getUserLocalSetting, setUserLocalSetting, getUserDataSnapshot, applyCloudDataSnapshot, loadCloudSyncBaseline, saveCloudSyncBaseline, getPendingLocalSync, clearPendingLocalSync, flushLocalPersistence, getGarminTelemetryRecordsForCloud, mergeGarminTelemetryRecords, loadDeferredStateForUser } from './storage.js?v=9';
 import { analyzeSnapshotSizes } from './storage-diagnostics.js?v=1';
 import { renderRoutesView, saveTrainingRoute, editTrainingRoute, deleteTrainingRoute, resetTrainingRouteForm, setActivityRoute, setActivityRouteAssignment, setActivityRouteRuns, saveTrainingWaterSection, renameTrainingWater, deleteTrainingWater, renameTrainingSection, deleteTrainingSection, setTrainingRouteFilter, toggleTrainingRouteForm, toggleTrainingWatersManager } from './routes.js?v=5';
 import { extractGarminTelemetryRecords, syncGarminTelemetryToCloud, uploadMissingGarminTelemetry, loadGarminTelemetryForActivityIds, loadGarminTelemetryMetadataForActivityIds } from './garmin-cloud-telemetry.js?v=6';
@@ -4641,25 +4641,16 @@ async function handleAuthSession(session, authEvent = null) {
                     if (missingAfterReadback.length > 0) {
                         throw new Error('Cloud-Readback unvollständig: ' + missingAfterReadback.length + ' Telemetrie-Datensätze fehlen.');
                     }
-                    const cacheCleared = await clearLocalGarminTelemetryCache(userId);
-                    if (!cacheCleared || sequence !== activationSequence || activeAppUserId !== userId || !appUserReady) return;
-                    // Nach bestätigtem Cloud-Readback die Rohmessreihen auch aus dem
-                    // aktiven Aktivitätszustand entfernen. Die Detailansicht lädt sie
-                    // später gezielt für die jeweils geöffnete Aktivität.
-                    state.rawActivities = (state.rawActivities || []).map(activity => {
-                        if (!activity?.garminTelemetry) return activity;
-                        const compact = { ...activity };
-                        delete compact.garminTelemetry;
-                        return compact;
-                    });
-                    state.garminTelemetryStore = {};
-                    saveDataToLocalStorage();
+                    if (sequence !== activationSequence || activeAppUserId !== userId || !appUserReady) return;
+                    // Cloud-Readback bestätigt die zentrale Sicherung. Den lokalen
+                    // IndexedDB-Cache behalten wir zusätzlich, damit Messreihen nach
+                    // dem ersten Abruf dauerhaft an der Aktivität verfügbar bleiben.
                     void backfillGarminAnalysisOnOpen(userId, sequence);
                     console.info('KAJO: Garmin-Telemetrie-Cloudabgleich abgeschlossen:', {
                         uploaded: cloudTelemetry.uploaded,
                         existing: cloudTelemetry.existing,
                         total: cloudTelemetry.total,
-                        localTelemetryCacheCleared: true
+                        localTelemetryCacheRetained: true
                     });
                 } catch (telemetryMigrationError) {
                     // Bei Fehlern bleiben lokale und Legacy-Telemetriedaten erhalten.
