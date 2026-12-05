@@ -1362,16 +1362,20 @@ async function persistGarminTelemetryBatch(activities, userId) {
     return result;
 }
 
-async function syncMissingGarminTelemetry(startDate, endDate, status) {
+async function syncMissingGarminTelemetry(startDate, endDate, status, activityIds = null) {
     const syncUserId = activeAppUserId;
     const syncActivationSequence = activationSequence;
     const isCurrentSync = () => activeAppUserId === syncUserId && appUserReady && activationSequence === syncActivationSequence;
     if (!syncUserId || !appUserReady) throw new Error('Die Garmin-Telemetrie-Synchronisierung benötigt ein angemeldetes Konto.');
+    const requestedIds = Array.isArray(activityIds)
+        ? new Set(activityIds.map(value => String(value ?? '').replace(/^garmin-/, '')).filter(value => /^\d+$/.test(value)))
+        : null;
     const pending = state.rawActivities.filter(activity => {
-        const id = activity.sourceRefs?.garminActivityId ?? activity.garminData?.activityId;
+        const rawId = activity.sourceRefs?.garminActivityId ?? activity.garminData?.activityId;
+        const id = String(rawId ?? '').replace(/^garmin-/, '');
         const date = String(activity.date || '').slice(0, 10);
-        return id != null && /^\d+$/.test(String(id)) && date >= startDate && date <= endDate
-            && Number(activity.garminFitParserVersion || 0) < 3;
+        if (!/^\d+$/.test(id) || date < startDate || date > endDate) return false;
+        return requestedIds ? requestedIds.has(id) : Number(activity.garminFitParserVersion || 0) < 3;
     });
     let imported = 0, failed = 0, withHr = 0, withSpeed = 0, withCadence = 0;
     let laps = 0, sets = 0, workoutSteps = 0, recordFields = 0;
@@ -4225,8 +4229,39 @@ async function syncGarminTodayOnOpen(userId) {
         await loadCloudActivitiesOnce();
         if (!isCurrentSync()) return;
 
-        // Rohtelemetrie wird nicht mehr automatisch beim App-Start synchronisiert.
-        // Vollständige Messreihen werden erst beim Öffnen der jeweiligen Aktivität geladen.
+        // Nur fehlende Telemetrie der jüngsten 14 Tage gezielt nachladen.
+        // Bereits vorhandene Cloud-Messreihen werden nicht erneut geladen oder überschrieben.
+        const telemetryStart = new Date(date + 'T12:00:00');
+        telemetryStart.setDate(telemetryStart.getDate() - 13);
+        const telemetryStartDate = getLocalCalendarDate(telemetryStart);
+        const recentGarminActivities = (state.rawActivities || []).filter(activity => {
+            const rawId = activity?.sourceRefs?.garminActivityId ?? activity?.garminData?.activityId ?? activity?.id;
+            const id = String(rawId ?? '').replace(/^garmin-/, '');
+            const activityDate = String(activity?.date || '').slice(0, 10);
+            return /^\d+$/.test(id) && activityDate >= telemetryStartDate && activityDate <= date;
+        });
+        const recentGarminIds = [...new Set(recentGarminActivities.map(activity =>
+            String(activity?.sourceRefs?.garminActivityId ?? activity?.garminData?.activityId ?? activity?.id).replace(/^garmin-/, '')
+        ))];
+        let telemetryBackfill = { total: 0, imported: 0, failed: 0 };
+        if (recentGarminIds.length) {
+            const cloudTelemetryMetadata = await loadGarminTelemetryMetadataForActivityIds(supabase, userId, recentGarminIds);
+            if (!isCurrentSync()) return;
+            const cloudTelemetryIds = new Set(cloudTelemetryMetadata.map(record => String(record.garmin_activity_id)));
+            const missingTelemetryIds = recentGarminActivities.filter(activity => {
+                const rawId = activity?.sourceRefs?.garminActivityId ?? activity?.garminData?.activityId ?? activity?.id;
+                const id = String(rawId ?? '').replace(/^garmin-/, '');
+                const localTelemetry = activity?.garminTelemetry;
+                return !cloudTelemetryIds.has(id)
+                    && !(localTelemetry && typeof localTelemetry === 'object' && Object.keys(localTelemetry).length);
+            }).map(activity => String(activity?.sourceRefs?.garminActivityId ?? activity?.garminData?.activityId ?? activity?.id).replace(/^garmin-/, ''));
+            if (missingTelemetryIds.length) {
+                telemetryBackfill = await syncMissingGarminTelemetry(telemetryStartDate, date, null, missingTelemetryIds);
+                if (!isCurrentSync() || telemetryBackfill.aborted) return;
+            }
+        }
+
+        // FIT-Rohdaten werden nur für tatsächlich fehlende Cloud-Datensätze geladen.
         const jsonTelemetry = { failed: 0, rateLimited: false };
 
         let telemetryCloud = { uploaded: 0, failed: false };
