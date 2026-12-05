@@ -201,7 +201,7 @@ async function syncGarminHealthDay(
         // des Vormittags finalisiert. Ein leerer Abruf für den heutigen Tag
         // darf deshalb nicht sechs Stunden lang als endgültig gelten.
         ? (date === new Date().toISOString().slice(0, 10)
-          ? 30 * 60 * 1000
+          ? 5 * 60 * 1000
           : 6 * 60 * 60 * 1000)
         : 30 * 24 * 60 * 60 * 1000;
       const noDataNeedsRetry = isNoDataMarker && ageMs >= noDataRetryAfterMs;
