@@ -9,7 +9,7 @@ import { saveDataToLocalStorage, saveActivitiesToLocalStorage, persistGarminTele
 import { formatDateDDMMYY, formatKm, getSportsCatalog, escapeHtml, toLocalDateString } from './utils.js';
 import { queueActivityDeletionTombstone } from './activity-deletions.js?v=1';
 import { renderActivityTelemetryChart, getActivityTelemetrySeries, focusActivityTelemetryPoint } from './charts.js';
-import { getTrainingLoadData, calculateGarminZoneLoad, getAdaptiveRestingHr, calculateHeartRateReserveZones, buildGarminActivityAnalysis, getActivityLoadQualityStatus } from './training-load.js?v=10';
+import { getTrainingLoadData, calculateGarminZoneLoad, getAdaptiveRestingHr, calculateHeartRateReserveZones, buildGarminActivityAnalysis, getActivityLoadQualityStatus } from './training-load.js?v=11';
 import { calculateStrengthActivitySummary } from './calculations.js';
 import { getActivityTelemetry, getGarminHeartRateSeries, isGarminActivity, summarizeTimeAxis } from './data-source.js';
 import { getGarminTelemetryActivityId } from './garmin-cloud-telemetry.js?v=5';
@@ -1042,6 +1042,38 @@ function getActivityLoadSummary(act) {
         : '—';
 }
 
+export function saveManualActivityLoad() {
+    const act = state.selectedActivityForModal;
+    const input = document.getElementById('activity-manual-load-input');
+    if (!act || !input) return;
+    const raw = String(input.value ?? '').trim().replace(',', '.');
+    const value = Number(raw);
+    if (!raw || !Number.isFinite(value) || value < 0 || value > 5000) {
+        alert('Bitte gib einen KAJO-Load zwischen 0 und 5000 Punkten ein.');
+        input.focus();
+        return;
+    }
+    act.manualTrainingLoadEstimate = {
+        value: Number(value.toFixed(1)),
+        source: 'manual-estimate',
+        updatedAt: new Date().toISOString()
+    };
+    saveDataToLocalStorage();
+    renderActivityTrainingInsights(act);
+    renderSportSpecificActivityMetrics(act, getActivityLoadSummary(act));
+    refreshAll();
+}
+
+export function clearManualActivityLoad() {
+    const act = state.selectedActivityForModal;
+    if (!act?.manualTrainingLoadEstimate) return;
+    delete act.manualTrainingLoadEstimate;
+    saveDataToLocalStorage();
+    renderActivityTrainingInsights(act);
+    renderSportSpecificActivityMetrics(act, getActivityLoadSummary(act));
+    refreshAll();
+}
+
 const CANOE_ON_WATER_TYPES = new Set(['Kayaking', 'C1', 'C2']);
 export function toggleActivityCanoeFields(type) {
     const selectedType = type || document.getElementById('modal-edit-sport-select')?.value || state.selectedActivityForModal?.type;
@@ -1162,7 +1194,10 @@ function renderActivityTrainingInsights(act) {
         + '<div class="rounded-lg bg-slate-900 p-2"><div class="text-[10px] text-slate-500">' + loadLabel + '</div><strong class="mt-1 block text-sm text-sky-300">' + load + '</strong></div>'
         + '</div>'
         + '<div class="mt-2 rounded-lg border px-3 py-2 ' + qualityTone + '" data-load-quality="' + qualityStatus.status + '"><div class="text-[11px] font-semibold">' + qualityStatus.label + '</div><p class="mt-1 text-[10px] leading-relaxed opacity-90">' + qualityStatus.detail + '</p></div>'
-        + '<details class="mt-2 text-[10px] text-slate-500"><summary class="cursor-pointer">Methoden & Datenbasis</summary><p class="mt-2">Angezeigt wird ausschließlich die aktuell in den Einstellungen gewählte Berechnungsmethode. Unterschiedliche Load-Skalen werden nicht vermischt und fehlende Werte nicht durch alternative Methoden ersetzt. Die automatische Auswahl verwendet die verfügbare Datenabdeckung.</p></details>';
+        + (loadItem?.source === 'manual-estimate' || !loadItem
+            ? '<div class="mt-3 rounded-xl border border-slate-700 bg-slate-900/70 p-3"><label for="activity-manual-load-input" class="block text-[11px] font-semibold text-slate-200">' + (loadItem ? 'Manuellen Load anpassen' : 'Load manuell nachtragen') + '</label><p class="mt-1 text-[10px] text-slate-400">KAJO-Load in Punkten · wird als Schätzung markiert und in den Belastungsverlauf übernommen.</p><div class="mt-2 flex items-center gap-2"><input id="activity-manual-load-input" type="number" min="0" max="5000" step="0.1" inputmode="decimal" value="' + (loadItem ? Number(loadItem.value).toFixed(1) : '') + '" placeholder="z. B. 85" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"><button type="button" onclick="saveManualActivityLoad()" class="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white">Speichern</button></div>' + (act.manualTrainingLoadEstimate ? '<button type="button" onclick="clearManualActivityLoad()" class="mt-2 text-[10px] text-slate-400 underline">Manuellen Load entfernen</button>' : '') + '</div>'
+            : '')
+        + '<details class="mt-2 text-[10px] text-slate-500"><summary class="cursor-pointer">Methoden & Datenbasis</summary><p class="mt-2">Ein gemessener KAJO-HF-Zonen-Load hat Vorrang. Fehlt er, kann ein manueller KAJO-Load für jede Aktivitätsart hinterlegt werden. Manuelle Werte werden als Schätzung gekennzeichnet und getrennt von gemessenen HF-Werten gespeichert.</p></details>';
     renderTrainingBenefitProfile(act);
     const zoneTime = calculateActivityZoneTime(act);
     if (!zoneTime || !zoneTime.totalSeconds) { if (zonePanel) zonePanel.classList.add('hidden'); return; }
