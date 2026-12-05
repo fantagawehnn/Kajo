@@ -29,7 +29,7 @@ import { mergeCloudSnapshots, cloudSnapshotsEqual, withCloudActivityIds, createC
 import { fetchCloudActivities, fetchCloudActivityDelta, getCloudActivityWatermark, mergeCloudActivityRows, getCloudActivityIds, getActivityConflictLabel, mergeCloudActivities, syncCloudActivities } from './cloud-activities.js?v=5';
 import { computePerformanceTimeline } from './calculations.js?v=1';
 import { sanitizeGarminActivityTelemetry, getGarminHeartRateSeries } from './data-source.js';
-import { buildGarminActivityAnalysis, getAdaptiveRestingHr } from './training-load.js?v=7';
+import { buildGarminActivityAnalysis, getAdaptiveRestingHr } from './training-load.js?v=10';
 import { renderAnalysisInsights } from './analysis-insights.js';
 import { groupHealthEpisodes } from './period-summary.js?v=2';
 import { renderAnalysisPageUI } from './analysis-ui.js?v=22';
