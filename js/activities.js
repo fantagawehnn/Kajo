@@ -5,7 +5,7 @@
 
 import { state, refreshAll } from './state.js';
 import { getActivityGroupMembers, getVisibleActivities, mergeActivityPair, unmergeActivityGroup } from './activity-groups.js?v=1';
-import { saveDataToLocalStorage, saveActivitiesToLocalStorage } from './storage.js?v=8';
+import { saveDataToLocalStorage, saveActivitiesToLocalStorage, persistGarminTelemetryForActivity } from './storage.js?v=9';
 import { formatDateDDMMYY, formatKm, getSportsCatalog, escapeHtml, toLocalDateString } from './utils.js';
 import { queueActivityDeletionTombstone } from './activity-deletions.js?v=1';
 import { renderActivityTelemetryChart, getActivityTelemetrySeries, focusActivityTelemetryPoint } from './charts.js';
@@ -578,12 +578,16 @@ async function loadGarminTelemetryWhenActivityOpened(activity) {
             }]);
         }
         if (state.selectedActivityForModal !== activity) return;
+        if (!state.rawActivities.includes(activity)) return;
         const current = activity.garminTelemetry || {};
         activity.garminTelemetry = {
             ...current, ...incoming,
             metricSeries: { ...(current.metricSeries || {}), ...(incoming.metricSeries || {}) },
             metricSeriesTime: incoming.metricSeriesTime || current.metricSeriesTime || undefined
         };
+        // Vollständige Messreihen bleiben zusätzlich zur Cloud dauerhaft in der
+        // separaten lokalen IndexedDB-Sammlung der jeweiligen Garmin-Aktivität.
+        await persistGarminTelemetryForActivity(activityId, activity.garminTelemetry, userId);
         const summary = buildGarminActivityAnalysis(activity, state.settings, state.profile, state.dailyCheckins);
         if (summary) {
             activity.garminAnalysis = summary;
