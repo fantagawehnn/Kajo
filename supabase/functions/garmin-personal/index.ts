@@ -557,14 +557,35 @@ async function syncGarminHealthAutomaticBatch(
     admin, userId, range.startDate, today, true, false,
     lateDataRetryDate ? 1 : 2, "health_auto", true, assertLock
   );
-  return lateDataRetryDate
-    ? {
-        ...regularSync,
-        processedDays: Number(regularSync.processedDays || 0) + 1,
-        lateDataRetryDate,
-        results: [{ ...lateRetryResult, lateDataRetry: true }, ...(regularSync.results || [])],
-      }
-    : regularSync;
+
+  // The history cursor may still be catching up with older dates. Always
+  // check today's recovery independently so last night's sleep/HRV is not
+  // held back by a historical backlog. Existing meaningful values are kept;
+  // recent no_data markers are retried by syncGarminHealthDay's age policy.
+  const todayAlreadyProcessed = (regularSync.results || [])
+    .some((item: Record<string, unknown>) => item.date === today);
+  const currentDaySync = todayAlreadyProcessed
+    ? null
+    : await syncGarminHealthDay(admin, userId, today, false, assertLock);
+  const combinedResults = [
+    ...(lateRetryResult ? [{ ...lateRetryResult, lateDataRetry: true }] : []),
+    ...(regularSync.results || []),
+    ...(currentDaySync ? [{ ...currentDaySync, currentDayRecoveryCheck: true }] : []),
+  ];
+  const currentDayFailed = Number(currentDaySync?.failed || 0) > 0;
+  return {
+    ...regularSync,
+    status: currentDayFailed ? "partial" : regularSync.status,
+    failed: Number(regularSync.failed || 0) + Number(currentDaySync?.failed || 0),
+    noData: Number(regularSync.noData || 0) + Number(currentDaySync?.noData || 0),
+    saved: Number(regularSync.saved || 0) + Number(currentDaySync?.saved || 0),
+    processedDays: Number(regularSync.processedDays || 0)
+      + (lateDataRetryDate ? 1 : 0)
+      + (currentDaySync ? 1 : 0),
+    ...(lateDataRetryDate ? { lateDataRetryDate } : {}),
+    currentDaySync,
+    results: combinedResults,
+  };
 }
 
 async function syncGarminActivitiesAutomaticBatch(
