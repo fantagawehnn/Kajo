@@ -794,15 +794,26 @@ async function syncMappedGarminActivitiesToKajo(
   const mapped = rawRecords.map(mapGarminSummaryToKajoActivity).filter((item): item is NonNullable<typeof item> => item !== null);
   if (!mapped.length) return 0;
   const recordIds = mapped.map(item => item.id);
+  const garminIds = mapped.map(item => item.sourceId);
   const existingIds = new Set<string>();
+  const deletedIds = new Set<string>();
   for (let offset = 0; offset < recordIds.length; offset += 100) {
-    const { data, error } = await admin.from("activities")
-      .select("record_id").eq("user_id", userId)
-      .in("record_id", recordIds.slice(offset, offset + 100));
-    if (error) throw error;
-    for (const row of data ?? []) existingIds.add(String(row.record_id));
+    const batchRecordIds = recordIds.slice(offset, offset + 100);
+    const batchGarminIds = garminIds.slice(offset, offset + 100);
+    const [{ data: existing, error: existingError }, { data: deleted, error: deletedError }] = await Promise.all([
+      admin.from("activities").select("record_id").eq("user_id", userId).in("record_id", batchRecordIds),
+      admin.from("activity_deletions").select("record_id,garmin_activity_id").eq("user_id", userId)
+        .or(`record_id.in.(${batchRecordIds.join(",")}),garmin_activity_id.in.(${batchGarminIds.join(",")})`),
+    ]);
+    if (existingError) throw existingError;
+    if (deletedError) throw deletedError;
+    for (const row of existing ?? []) existingIds.add(String(row.record_id));
+    for (const row of deleted ?? []) {
+      if (row.record_id) deletedIds.add(String(row.record_id));
+      if (row.garmin_activity_id) deletedIds.add("garmin-" + String(row.garmin_activity_id));
+    }
   }
-  const missing = mapped.filter(item => !existingIds.has(item.id));
+  const missing = mapped.filter(item => !existingIds.has(item.id) && !deletedIds.has(item.id));
   for (let offset = 0; offset < missing.length; offset += 100) {
     const batch = missing.slice(offset, offset + 100).map(item => ({
       user_id: userId,
