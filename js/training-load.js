@@ -168,7 +168,7 @@ export function getActivityLoadQualityStatus(activity, loadItem, loadMode) {
     return {
         status: 'unavailable',
         label: 'Keine berechenbare Belastung',
-        detail: 'Für diese Aktivität liegt kein Wert aus der aktuell gewählten Belastungsmethode vor.'
+        detail: 'Für diese Aktivität liegt noch kein berechneter oder manuell nachgetragener KAJO-Load vor.'
     };
 }
 
@@ -373,9 +373,14 @@ export function getTrainingLoadData(records, settings, profile, dailyCheckins = 
         || activity.dailyHeartRateSeries?.source === 'garmin-daily-heart-rate'
     );
     const garminActivities = list.filter(isGarminEligible);
-    const zoneValues = garminActivities
+    // Der manuelle KAJO-Load ist ein Fallback für jede Aktivitätsart, nicht
+    // ausschließlich für Garmin-Aufzeichnungen. Ein berechneter HF-Zonen-Load
+    // hat immer Vorrang vor einer hinterlegten Schätzung.
+    const zoneValues = eligible
         .map(activity => {
-            const load = calculateGarminZoneLoad(activity, settings, profile, dailyCheckins);
+            const load = isGarminEligible(activity)
+                ? calculateGarminZoneLoad(activity, settings, profile, dailyCheckins)
+                : null;
             if (load) return { activity, value: load.value, source: 'heart-rate',
                 dataQuality: load.dataQuality || 'standard',
                 dataQualityLabel: load.dataQualityLabel || 'Reguläre HF-Zeitreihe',
@@ -406,9 +411,9 @@ export function getTrainingLoadData(records, settings, profile, dailyCheckins = 
         records: zoneValues,
         comparisonRecords: nativeValues,
         coverage: {
-            eligibleActivityCount: garminActivities.length,
+            eligibleActivityCount: eligible.length,
             loadedActivityCount: zoneValues.length,
-            excludedActivityCount: Math.max(0, garminActivities.length - zoneValues.length),
+            excludedActivityCount: Math.max(0, eligible.length - zoneValues.length),
             availableZoneActivities: zoneValues.filter(item => item.source === 'heart-rate').length,
             estimatedActivityCount: zoneValues.filter(item => item.source === 'manual-estimate').length,
             availableNativeActivities: nativeValues.length
