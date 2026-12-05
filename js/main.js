@@ -16,7 +16,7 @@ import { renderAthleteProfile, openAthleteProfileSection, closeAthleteProfileSec
 import { initializeKajoTheme, setKajoTheme } from './theme.js?v=1';
 import { renderKajoPushSettings, enableKajoPush, sendKajoPushTest, saveKajoReminder, deleteKajoReminder, editKajoReminder, resetKajoReminderForm, toggleKajoReminder, disableKajoPush } from './push-notifications.js?v=1';
 import { supabase } from './supabase-client.js';
-import { syncPendingActivityDeletionTombstones, fetchActivityDeletionTombstones } from './activity-deletions.js?v=2';
+import { syncPendingActivityDeletionTombstones, fetchActivityDeletionTombstones, getActivityDeletionWatermark } from './activity-deletions.js?v=3';
 import { loadGarminActivityPages } from './garmin-activity-pagination.js?v=1';
 import { parseGarminActivitySeenMap, getGarminActivityRowsNeedingPayload, mergeGarminActivitySeenMap } from './garmin-activity-cloud-delta.js?v=1';
 import { loadGarminSyncHistoryData } from './garmin-sync-history.js?v=1';
@@ -2808,6 +2808,7 @@ async function loadAccountActivityDeletionRows(userId) {
 
 async function fetchCloudActivityState(userId, baselineSnapshot, syncState = {}) {
     const deletionRows = await loadAccountActivityDeletionRows(userId);
+    syncState.deletionCursor = deletionRows.map(row => row?.deleted_at).filter(value => typeof value === 'string').sort().at(-1) || syncState.deletionCursor || null;
     const savedCursor = syncState.cursor || getUserLocalSetting('cloudActivityCursor');
     if (savedCursor && baselineSnapshot && Array.isArray(baselineSnapshot.activities)) {
         const delta = await fetchCloudActivityDelta(supabase, userId, savedCursor);
@@ -2827,6 +2828,7 @@ async function fetchCloudActivityState(userId, baselineSnapshot, syncState = {})
 
 function persistCloudActivityCursor(syncState) {
     if (syncState?.cursor) setUserLocalSetting('cloudActivityCursor', syncState.cursor);
+    if (syncState?.deletionCursor) setUserLocalSetting('cloudActivityDeletionCursor', syncState.deletionCursor);
 }
 
 /**
@@ -3311,9 +3313,10 @@ async function pullCloudChanges(options = {}) {
     try {
         // Snapshot-Version und den kleinen Aktivitäts-Wasserstand prüfen.
         // Aktivitätsänderungen erhöhen nicht zwingend user_data.version.
-        const [latestCloudMetadata, activityWatermark] = await Promise.all([
+        const [latestCloudMetadata, activityWatermark, deletionWatermark] = await Promise.all([
             fetchCloudSnapshotMetadata(),
-            getCloudActivityWatermark(supabase, userId)
+            getCloudActivityWatermark(supabase, userId),
+            getActivityDeletionWatermark(supabase, userId)
         ]);
         if (activeAppUserId !== userId || cloudSyncUserId !== userId ||
             !appUserReady || activationSequence !== pullSequence) return;
@@ -3329,12 +3332,17 @@ async function pullCloudChanges(options = {}) {
         const activityChanged = Boolean(activityWatermark && (
             !Number.isFinite(cursorTime) || watermarkTime > cursorTime
         ));
+        const deletionCursor = getUserLocalSetting('cloudActivityDeletionCursor');
+        const deletionWatermarkTime = Date.parse(deletionWatermark);
+        const deletionCursorTime = Date.parse(deletionCursor);
+        const deletionChanged = Boolean(deletionWatermark && (
+            !Number.isFinite(deletionCursorTime) || deletionWatermarkTime > deletionCursorTime
+        ));
         const snapshotChanged = Number(latestCloudMetadata.version || 0) !== Number(cloudSyncVersion || 0);
-        // Realtime-Signale sind nur ein Anlass zur Prüfung, kein Grund für einen
-        // erneuten Delta-Download. Erst ein neuer Watermark oder Snapshot-Version
-        // rechtfertigt den Abruf; andernfalls würden wiederholte Signale dieselben
-        // überlappenden Aktivitätsseiten erneut laden.
-        if (!snapshotChanged && !activityChanged) return;
+        // Realtime-Signale lösen nur bei neuen Datenständen einen Abgleich aus.
+        // Löschungen besitzen einen eigenen Watermark, da sie keine activities-Zeile
+        // aktualisieren und sonst auf anderen Geräten übersehen werden könnten.
+        if (!snapshotChanged && !activityChanged && !deletionChanged) return;
 
         await flushCloudSync({ skipTelemetry: true });
     } catch (error) {
