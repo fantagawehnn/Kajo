@@ -98,12 +98,15 @@ function restoreGarminTelemetry(activities, telemetryStore) {
             ? activity.garminTelemetry : {};
         const currentSeries = current.metricSeries && typeof current.metricSeries === 'object'
             ? current.metricSeries : {};
+        const storedTelemetry = record.telemetry && typeof record.telemetry === 'object'
+            ? record.telemetry : record;
         return {
             ...activity,
             garminTelemetry: {
+                ...storedTelemetry,
                 ...current,
-                metricSeries: { ...(record.metricSeries || {}), ...currentSeries },
-                metricSeriesTime: current.metricSeriesTime || record.metricSeriesTime || undefined
+                metricSeries: { ...(storedTelemetry.metricSeries || {}), ...currentSeries },
+                metricSeriesTime: current.metricSeriesTime || storedTelemetry.metricSeriesTime || undefined
             }
         };
     });
@@ -123,11 +126,10 @@ export function getGarminTelemetryRecordsForCloud() {
             ? activity.garminTelemetry : {};
         const separated = state.garminTelemetryStore?.[id] || {};
         const telemetry = {
+            ...separated,
             ...current,
-            ...(Object.keys(separated).length ? {
-                metricSeries: { ...(current.metricSeries || {}), ...(separated.metricSeries || {}) },
-                metricSeriesTime: current.metricSeriesTime || separated.metricSeriesTime || undefined
-            } : {})
+            metricSeries: { ...(separated.metricSeries || {}), ...(current.metricSeries || {}) },
+            metricSeriesTime: current.metricSeriesTime || separated.metricSeriesTime || undefined
         };
         if (Object.keys(telemetry).length) records.set(id, { garmin_activity_id: id, telemetry });
     }
@@ -486,6 +488,42 @@ export function saveActivitiesToLocalStorage() {
     const storageForThisSave = activeUserStorage;
     enqueueIndexedDbSave(storageForThisSave, { activities }, 'Benutzerbezogene Aktivitätssicherung fehlgeschlagen:');
     window.dispatchEvent(new CustomEvent('endurance:data-saved', { detail: { userId: activeUserId, collection: 'activities' } }));
+    return true;
+}
+
+/**
+ * Persistiert vollständige Garmin-Rohtelemetrie getrennt vom kompakten
+ * Aktivitätssnapshot in der benutzerbezogenen IndexedDB-Sammlung.
+ */
+export async function persistGarminTelemetryForActivity(activityId, telemetry, expectedUserId = activeUserId) {
+    const id = String(activityId ?? '').replace(/^garmin-/, '');
+    if (!/^\\d+$/.test(id)) throw new Error('Ungültige Garmin-Aktivitäts-ID für den lokalen Telemetrie-Cache.');
+    if (!telemetry || typeof telemetry !== 'object' || Array.isArray(telemetry)) {
+        throw new Error('Die Garmin-Telemetrie ist kein gültiger Datensatz.');
+    }
+    const storageForUser = activeUserStorage;
+    const userIdForStorage = activeUserId;
+    if (!storageForUser || !userIdForStorage || userIdForStorage !== expectedUserId) {
+        throw new Error('Der aktive Benutzer-Speicher hat sich vor dem Telemetrie-Cache geändert.');
+    }
+    const previous = state.garminTelemetryStore?.[id] || {};
+    const merged = {
+        ...previous,
+        ...telemetry,
+        metricSeries: { ...(previous.metricSeries || {}), ...(telemetry.metricSeries || {}) },
+        metricSeriesTime: telemetry.metricSeriesTime || previous.metricSeriesTime || undefined
+    };
+    state.garminTelemetryStore = { ...(state.garminTelemetryStore || {}), [id]: merged };
+    await enqueueIndexedDbSave(
+        storageForUser,
+        { garminTelemetry: state.garminTelemetryStore },
+        'Dauerhafte Garmin-Telemetrie-Sicherung fehlgeschlagen:',
+        { queueCloudSync: false }
+    );
+    await flushLocalPersistence();
+    if (activeUserId !== userIdForStorage || activeUserStorage !== storageForUser) {
+        throw new Error('Der aktive Benutzer-Speicher hat sich während der Telemetrie-Sicherung geändert.');
+    }
     return true;
 }
 
