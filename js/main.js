@@ -2914,8 +2914,7 @@ async function reconcileCloudState(userId, initialCloudSnapshot, initialCloudAct
             ...safeCloudData,
             activities: mergeCloudActivities(
                 legacyActivities,
-                cloudActivities,
-                Array.isArray(cloud.data.activityIds) ? cloud.data.activityIds : null
+                cloudActivities
             ).map(activity => {
                 if (!activity || typeof activity !== 'object') return activity;
                 const compact = { ...activity };
