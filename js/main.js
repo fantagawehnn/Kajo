@@ -3963,6 +3963,11 @@ async function runGarminAnalysisBackfillOnOpen(userId, sequence) {
         return isGarmin && /^\d{4}-\d{2}-\d{2}$/.test(String(activity?.date || '').slice(0, 10));
     });
     const expectedWindow = Math.min(28, Math.max(3, Number(state.settings?.heartRateZoneSettings?.restingHrWindowDays) || 14));
+    // Auf dem App-Start nur aktuelle Cloud-Zeitreihen nachladen. Ältere
+    // Aktivitäten behalten ihre gespeicherten kompakten Load-Ergebnisse.
+    const recentAnalysisCutoff = new Date();
+    recentAnalysisCutoff.setDate(recentAnalysisCutoff.getDate() - 89);
+    const recentAnalysisStartDate = getLocalCalendarDate(recentAnalysisCutoff);
     const sameOptionalNumber = (left, right) => left == null || left === ''
         ? right == null || right === ''
         : right != null && right !== '' && Number(left) === Number(right);
@@ -4010,7 +4015,7 @@ async function runGarminAnalysisBackfillOnOpen(userId, sequence) {
                     const summary = buildGarminActivityAnalysis(activity, state.settings, state.profile, state.dailyCheckins);
                     activity.garminAnalysis = summary || unavailableCacheFor(activity);
                     calculated++;
-                } else {
+                } else if (String(activity.date).slice(0, 10) >= recentAnalysisStartDate) {
                     const rawId = activity?.sourceRefs?.garminActivityId
                         ?? activity?.garminData?.activityId ?? activity?.id;
                     const id = String(rawId ?? '').replace(/^garmin-/, '');
@@ -4027,8 +4032,11 @@ async function runGarminAnalysisBackfillOnOpen(userId, sequence) {
                 const rawId = activity?.sourceRefs?.garminActivityId
                     ?? activity?.garminData?.activityId ?? activity?.id;
                 const id = String(rawId ?? '').replace(/^garmin-/, '');
-                if (/^\d+$/.test(id)) pending.push({ activity, id });
-                else activity.garminAnalysis = unavailableCacheFor(activity);
+                if (/^\d+$/.test(id) && String(activity.date).slice(0, 10) >= recentAnalysisStartDate) {
+                    pending.push({ activity, id });
+                } else {
+                    activity.garminAnalysis = unavailableCacheFor(activity);
+                }
             }
         }
         // Bei langen Verläufen regelmäßig an den Browser zurückgeben.
