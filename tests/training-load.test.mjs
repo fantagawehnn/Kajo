@@ -177,6 +177,39 @@ test('non-Garmin activity prevents a false confirmed-rest day', () => {
     assert.equal(day.loadMode, 'garmin-unavailable');
 });
 
+test('validated cached KAJO load remains available when the local adaptive RHR baseline is missing', () => {
+    const activity = {
+        id: 'garmin-25256817154',
+        source: 'garmin',
+        sourceRefs: { garminActivityId: '25256817154' },
+        date: '2026-12-01',
+        duration: 96,
+        garminAnalysis: {
+            version: 1,
+            durationMinutes: 96,
+            maxHr: 201,
+            restingHr: 53,
+            restingHrWindowDays: 7,
+            kajo: {
+                value: 157.8,
+                secondsByZone: [3968, 640, 436, 728, 0],
+                totalSeconds: 5772
+            }
+        }
+    };
+    const load = calculateGarminZoneLoad(activity, {
+        heartRateZoneSettings: { restingHrWindowDays: 7 }
+    }, { maxHr: 201 }, {});
+    assert.equal(load.value, 157.8);
+    const result = getTrainingLoadData([activity], {
+        trainingLoadSource: 'kajo-zone',
+        heartRateZoneSettings: { restingHrWindowDays: 7 }
+    }, { maxHr: 201 }, {});
+    assert.equal(result.records.length, 1);
+    assert.equal(result.records[0].value, 157.8);
+    assert.equal(result.records[0].source, 'heart-rate');
+});
+
 test('Garmin native training load remains separate and is not used for CTL', () => {
     const records = [{ id: 'g-2', source: 'garmin', date: completedDay, garminTrainingLoad: 35 }];
     const result = getTrainingLoadData(records, {}, {});
