@@ -1371,9 +1371,9 @@ async function syncMissingGarminTelemetry(startDate, endDate, status, activityId
         ? new Set(activityIds.map(value => String(value ?? '').replace(/^garmin-/, '')).filter(value => /^\d+$/.test(value)))
         : null;
     const pending = state.rawActivities.filter(activity => {
-        const rawId = activity.sourceRefs?.garminActivityId ?? activity.garminData?.activityId;
+        const rawId = activity.sourceRefs?.garminActivityId ?? activity.garminData?.activityId ?? activity.id;
         const id = String(rawId ?? '').replace(/^garmin-/, '');
-        const date = String(activity.date || '').slice(0, 10);
+        const date = String(activity.date || activity.startTime || '').slice(0, 10);
         if (!/^\d+$/.test(id) || date < startDate || date > endDate) return false;
         return requestedIds ? requestedIds.has(id) : Number(activity.garminFitParserVersion || 0) < 3;
     });
@@ -1386,7 +1386,7 @@ async function syncMissingGarminTelemetry(startDate, endDate, status, activityId
             return { total: pending.length, imported, failed, withHr, withSpeed, withCadence, laps, sets, workoutSteps, recordFields, errors, aborted: true };
         }
         const activity = pending[index];
-        const id = String(activity.sourceRefs?.garminActivityId ?? activity.garminData?.activityId);
+        const id = String(activity.sourceRefs?.garminActivityId ?? activity.garminData?.activityId ?? activity.id).replace(/^garmin-/, '');
         const message = status?.querySelector('#garmin-sync-progress-message');
         if (message) message.textContent = 'Lade FIT-Aktivität ' + (index + 1) + '/' + pending.length;
         setGarminSyncProgressPhase('FIT-Zeitreihen und strukturierte Runden-/Trainingsdaten werden importiert.');
@@ -4225,6 +4225,22 @@ async function syncGarminTodayOnOpen(userId) {
             } catch (lateHealthError) {
                 console.warn('KAJO: Nachgelieferte Garmin-Gesundheitsdaten konnten lokal noch nicht übernommen werden:', lateHealthError);
             }
+        }
+        // Der Server hat den heutigen Schlaf-/HRV-Datensatz erst während
+        // dieses Tagesabgleichs gespeichert. Deshalb nach dem Abruf erneut
+        // aus der Cloud in die Readiness-Datenstruktur übernehmen und UI aktualisieren.
+        try {
+            const todayHealthImport = await loadGarminHealthRecordsIntoCheckins(date, date);
+            if (todayHealthImport.values > 0) {
+                initEngine();
+                renderSelectedDashboardDay();
+                if (['analysis-recovery', 'health-data'].includes(window.kajoCurrentTab)) {
+                    renderMetricHistory('health');
+                }
+                console.info('KAJO: Aktuelle Garmin-Recovery-Daten in die Readiness übernommen:', todayHealthImport);
+            }
+        } catch (todayHealthError) {
+            console.warn('KAJO: Aktuelle Garmin-Recovery-Daten konnten nicht in die Readiness übernommen werden:', todayHealthError);
         }
         await loadCloudActivitiesOnce();
         if (!isCurrentSync()) return;
