@@ -695,6 +695,130 @@ function safeActivityPreview(item: Record<string, unknown>) {
   };
 }
 
+
+function mapGarminSummaryToKajoActivity(raw: Record<string, unknown>) {
+  const id = String(raw.activityId ?? raw.id ?? "");
+  if (!/^\\d+$/.test(id)) return null;
+  const name = String(raw.activityName ?? raw.name ?? "Garmin-Aktivität").trim() || "Garmin-Aktivität";
+  const rawGmt = raw.startTimeGMT ?? raw.startTimeGmt ?? raw.beginTimestamp;
+  const rawLocal = raw.startTimeLocal ?? raw.startTime;
+  const parseDate = (value: unknown, assumeUtc = false): string | null => {
+    if (value === null || value === undefined || value === "") return null;
+    let date: Date;
+    if (typeof value === "number") date = new Date(value > 1e12 ? value : value * 1000);
+    else {
+      const source = String(value);
+      const hasZone = /(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(source);
+      date = new Date(assumeUtc && !hasZone ? source + "Z" : source);
+    }
+    return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+  };
+  const startTime = parseDate(rawGmt, true) ?? parseDate(rawLocal);
+  const localDate = typeof rawLocal === "string" && /^\\d{4}-\\d{2}-\\d{2}/.test(rawLocal)
+    ? rawLocal.slice(0, 10)
+    : startTime?.slice(0, 10) ?? null;
+  const numberOrNull = (...values: unknown[]): number | null => {
+    for (const value of values) {
+      if (value === null || value === undefined || value === "") continue;
+      const number = Number(value);
+      if (Number.isFinite(number)) return number;
+    }
+    return null;
+  };
+  const durationSeconds = numberOrNull(raw.duration, raw.elapsedDuration, raw.movingDuration);
+  const distanceMeters = numberOrNull(raw.distance);
+  const duration = durationSeconds !== null && durationSeconds > 0
+    ? Number((durationSeconds / 60).toFixed(2)) : null;
+  const distance = distanceMeters !== null && distanceMeters > 0
+    ? Number((distanceMeters / 1000).toFixed(3)) : null;
+  const sportText = name.toLowerCase();
+  const type = /c2|canadier zweier/.test(sportText) ? "C2"
+    : /c1|canadier einer/.test(sportText) ? "C1"
+    : /paddel.?ergo|kayak.?erg|rowing.?erg/.test(sportText) ? "PaddleErgo"
+    : /kajak|kayak|paddl|kanu|canoe|wildwasser|whitewater|k1/.test(sportText) ? "Kayaking"
+    : /lauf|run|jog/.test(sportText) ? "Run"
+    : /rad|bike|cycling|ride|rennrad/.test(sportText) ? "Ride"
+    : /schwimm|swim/.test(sportText) ? "Swim"
+    : /kraft|strength|gym|weight/.test(sportText) ? "WeightTraining" : "Workout";
+  const category = /wettkampf|race|regatta|rennen/.test(sportText) ? "race"
+    : /intervall|interval|vo2|max|schwelle|threshold|sprint/.test(sportText) ? "interval"
+    : /regeneration|recovery|locker|easy/.test(sportText) ? "reg"
+    : /kraft|strength|gym|weights/.test(sportText) ? "strength"
+    : /technik|drill|techniktraining/.test(sportText) ? "tech" : "ga";
+  const firstNumber = (...values: unknown[]) => numberOrNull(...values);
+  const sourceType = raw.activityType && typeof raw.activityType === "object"
+    ? (raw.activityType as Record<string, unknown>).typeKey
+      ?? (raw.activityType as Record<string, unknown>).type
+      ?? (raw.activityType as Record<string, unknown>).sportTypeKey
+      ?? (raw.activityType as Record<string, unknown>).sportType
+    : raw.activityType;
+  return {
+    id: "garmin-" + id,
+    source: "garmin",
+    sources: ["garmin"],
+    sourceId: id,
+    sourceRefs: { garminActivityId: id },
+    startTime,
+    date: localDate,
+    name,
+    type,
+    category,
+    duration,
+    distance,
+    hr: firstNumber(raw.avgHr, raw.averageHR, raw.avgHeartRate),
+    maxHr: firstNumber(raw.maxHr, raw.maxHR, raw.maxHeartRate),
+    garminSportLabel: sourceType ?? null,
+    garminStartTimeLocal: raw.startTimeLocal ?? null,
+    garminStartTimeGmt: raw.startTimeGmt ?? raw.startTimeGMT ?? null,
+    garminTrainingLoad: firstNumber(raw.trainingLoad, raw.activityTrainingLoad, raw.aerobicTrainingLoad),
+    garminAerobicTrainingEffect: firstNumber(raw.aerobicTrainingEffect, raw.trainingEffect),
+    garminAnaerobicTrainingEffect: firstNumber(raw.anaerobicTrainingEffect),
+    garminCalories: firstNumber(raw.calories, raw.activeCalories),
+    garminAverageSpeed: firstNumber(raw.avgSpeed, raw.averageSpeed),
+    garminMaxSpeed: firstNumber(raw.maxSpeed, raw.maximumSpeed),
+    garminElevationGain: firstNumber(raw.elevationGain, raw.totalElevationGain),
+    garminElevationLoss: firstNumber(raw.elevationLoss, raw.totalElevationLoss),
+    garminAveragePower: firstNumber(raw.avgPower, raw.averagePower),
+    garminMaxPower: firstNumber(raw.maxPower, raw.maximumPower),
+    garminNormalizedPower: firstNumber(raw.normPower, raw.normalizedPower),
+    telemetry: null,
+    garminExportImported: true,
+  };
+}
+
+async function syncMappedGarminActivitiesToKajo(
+  admin: ReturnType<typeof createClient>,
+  userId: string,
+  rawRecords: Array<Record<string, unknown>>,
+) {
+  const mapped = rawRecords.map(mapGarminSummaryToKajoActivity).filter((item): item is NonNullable<typeof item> => item !== null);
+  if (!mapped.length) return 0;
+  const recordIds = mapped.map(item => item.id);
+  const existingIds = new Set<string>();
+  for (let offset = 0; offset < recordIds.length; offset += 100) {
+    const { data, error } = await admin.from("activities")
+      .select("record_id").eq("user_id", userId)
+      .in("record_id", recordIds.slice(offset, offset + 100));
+    if (error) throw error;
+    for (const row of data ?? []) existingIds.add(String(row.record_id));
+  }
+  const missing = mapped.filter(item => !existingIds.has(item.id));
+  for (let offset = 0; offset < missing.length; offset += 100) {
+    const batch = missing.slice(offset, offset + 100).map(item => ({
+      user_id: userId,
+      record_id: item.id,
+      activity_date: item.date,
+      payload: item,
+    }));
+    const { error } = await admin.from("activities").upsert(batch, {
+      onConflict: "user_id,record_id",
+      ignoreDuplicates: true,
+    });
+    if (error) throw error;
+  }
+  return missing.length;
+}
+
 async function garminDownloadFit(token: string, activityId: string): Promise<string> {
   const response = await fetchWithTransientRetry(`https://personal.connectapi.garmin.com/download-service/files/activity/${encodeURIComponent(activityId)}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/zip, application/octet-stream, */*" },
@@ -1125,6 +1249,7 @@ async function syncGarminActivitiesForUser(
   let fetched = 0;
   let stored = 0;
   let scannedDays = 0;
+  let appActivitiesCreated = 0;
   const now = new Date().toISOString();
 
   for (const range of syncRanges) {
@@ -1210,6 +1335,14 @@ async function syncGarminActivitiesForUser(
       if (upsertError) throw upsertError;
     }
 
+    // Project newly indexed Garmin summaries into KAJO's activity store.
+    // Existing app records and deletion tombstones are never overwritten/resurrected.
+    appActivitiesCreated += await syncMappedGarminActivitiesToKajo(
+      admin,
+      userId,
+      records.map(row => row.activity as Record<string, unknown>),
+    );
+
     // Mark coverage only after the list request and all upserts have succeeded.
     const coverageRows: Array<Record<string, unknown>> = [];
     for (let date = range.startDate; date <= range.endDate; date = addUtcDays(date, 1)) {
@@ -1241,7 +1374,7 @@ async function syncGarminActivitiesForUser(
   if (statusError) throw statusError;
 
   return {
-    userId, status: "ok", fetched, stored, scannedDays, skippedDays, startDate, endDate,
+    userId, status: "ok", fetched, stored, appActivitiesCreated, scannedDays, skippedDays, startDate, endDate,
     ...(onlyMissingDays ? { checkedOnlyMissingDays: true, recentRescanDays: scanWindowDays } : {}),
   };
 }
