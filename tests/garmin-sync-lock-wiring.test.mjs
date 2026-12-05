@@ -72,3 +72,12 @@ test('Garmin Personal API access tokens are encrypted and reused until near expi
   assert.match(source, /encrypted_access_token: encryptedToken\.ciphertext/);
   assert.match(source, /const token = await getGarminAccessToken\(admin, userId\)/);
 });
+
+
+test('Garmin token exchange can use the authenticated Cloudflare token proxy', () => {
+  assert.match(source, /GARMIN_TOKEN_PROXY_URL/);
+  assert.match(source, /GARMIN_TOKEN_PROXY_SECRET/);
+  assert.match(source, /x-kajo-garmin-proxy-secret/);
+  assert.match(source, /JSON\.stringify\(\{ apiKey \}\)/);
+  assert.match(source, /Garmin-Token-Proxy ist unvollständig konfiguriert/);
+});
