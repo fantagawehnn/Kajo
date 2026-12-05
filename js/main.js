@@ -4230,14 +4230,17 @@ async function syncGarminTodayOnOpen(userId) {
         // dieses Tagesabgleichs gespeichert. Deshalb nach dem Abruf erneut
         // aus der Cloud in die Readiness-Datenstruktur übernehmen und UI aktualisieren.
         try {
-            const todayHealthImport = await loadGarminHealthRecordsIntoCheckins(date, date);
+            const healthHistoryStart = new Date(date + 'T12:00:00');
+            healthHistoryStart.setDate(healthHistoryStart.getDate() - 27);
+            const healthHistoryStartDate = getLocalCalendarDate(healthHistoryStart);
+            const todayHealthImport = await loadGarminHealthRecordsIntoCheckins(healthHistoryStartDate, date);
             if (todayHealthImport.values > 0) {
                 initEngine();
                 renderSelectedDashboardDay();
                 if (['analysis-recovery', 'health-data'].includes(window.kajoCurrentTab)) {
                     renderMetricHistory('health');
                 }
-                console.info('KAJO: Aktuelle Garmin-Recovery-Daten in die Readiness übernommen:', todayHealthImport);
+                console.info('KAJO: Garmin-Recovery-Daten und 28-Tage-Referenzverlauf in die Readiness übernommen:', todayHealthImport);
             }
         } catch (todayHealthError) {
             console.warn('KAJO: Aktuelle Garmin-Recovery-Daten konnten nicht in die Readiness übernommen werden:', todayHealthError);
