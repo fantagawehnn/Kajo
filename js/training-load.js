@@ -185,11 +185,18 @@ export function calculateGarminZoneLoad(activity, settings, profile, dailyChecki
     const sameOptionalNumber = (left, right) => left == null || left === ''
         ? right == null || right === ''
         : right != null && right !== '' && Number(left) === Number(right);
+    const configuredWindowDays = Number(settings?.heartRateZoneSettings?.restingHrWindowDays ?? 14);
     const cachedMatches = cached?.version === 1
         && sameOptionalNumber(cached.durationMinutes, activity.duration)
         && sameOptionalNumber(cached.maxHr, profile?.maxHr)
-        && sameOptionalNumber(cached.restingHr, adaptive?.restingHr)
-        && sameOptionalNumber(cached.restingHrWindowDays, adaptive?.restingHrWindowDays);
+        && sameOptionalNumber(cached.restingHrWindowDays, configuredWindowDays)
+        // Ein zuvor berechneter Load bleibt nutzbar, wenn auf diesem Gerät
+        // die Referenz-Ruheherzfrequenz gerade nicht lokal vorliegt. Sobald
+        // eine aktuelle adaptive Referenz vorhanden ist, muss sie übereinstimmen.
+        && (!adaptive || (
+            sameOptionalNumber(cached.restingHr, adaptive.restingHr)
+            && sameOptionalNumber(cached.restingHrWindowDays, adaptive.restingHrWindowDays)
+        ));
     if ((!Array.isArray(hr) || hr.length < 2) && cachedMatches && cached.kajo
         && Array.isArray(cached.kajo.secondsByZone)) return cached.kajo;
     if (!Array.isArray(zones)) return null;
