@@ -4,10 +4,10 @@
  */
 import { state, refreshAll } from './state.js';
 import { saveDataToLocalStorage } from './storage.js?v=8';
-import { calculateGarminZoneLoad, summarizeTrainingLoadSourceCoverage } from './training-load.js?v=10';
+import { calculateGarminZoneLoad, summarizeTrainingLoadSourceCoverage } from './training-load.js?v=13';
 import { getGarminHeartRateSeries, isGarminActivity } from './data-source.js';
-import { computePerformanceTimeline } from './calculations.js?v=1';
-import { getHeartRateZoneAnalysis } from './training-load.js?v=10';
+import { computePerformanceTimeline } from './calculations.js?v=2';
+import { getHeartRateZoneAnalysis } from './training-load.js?v=13';
 import { buildRelativeLoadZones, buildTsbZones, createZoneBackgroundPlugin, hasZoneModelData, getZoneChartValues } from './training-load-zones.js?v=4';
 import { setChartEmptyState } from './charts.js?v=14';
 
