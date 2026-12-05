@@ -4232,7 +4232,7 @@ async function syncGarminTodayOnOpen(userId) {
         // Nur fehlende Telemetrie der jüngsten 14 Tage gezielt nachladen.
         // Bereits vorhandene Cloud-Messreihen werden nicht erneut geladen oder überschrieben.
         const telemetryStart = new Date(date + 'T12:00:00');
-        telemetryStart.setDate(telemetryStart.getDate() - 13);
+        telemetryStart.setDate(telemetryStart.getDate() - 89);
         const telemetryStartDate = getLocalCalendarDate(telemetryStart);
         const recentGarminActivities = (state.rawActivities || []).filter(activity => {
             const rawId = activity?.sourceRefs?.garminActivityId ?? activity?.garminData?.activityId ?? activity?.id;
