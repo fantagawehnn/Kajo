@@ -488,10 +488,49 @@ VERBINDLICHE REGELN:
   return json({ answer });
 }
 
+async function handleGarminTokenProxy(request, env) {
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const expected = env.GARMIN_TOKEN_PROXY_SECRET || "";
+  const supplied = request.headers.get("x-kajo-garmin-proxy-secret") || "";
+  if (!expected || supplied.length !== expected.length) return json({ error: "Unauthorized." }, 401);
+  let mismatch = 0;
+  for (let i = 0; i < expected.length; i++) mismatch |= expected.charCodeAt(i) ^ supplied.charCodeAt(i);
+  if (mismatch !== 0) return json({ error: "Unauthorized." }, 401);
+
+  let payload;
+  try {
+    payload = await readJsonBodyLimited(request, 4096);
+  } catch {
+    return json({ error: "Invalid request." }, 400);
+  }
+  const apiKey = typeof payload?.apiKey === "string" ? payload.apiKey.trim() : "";
+  if (!apiKey || apiKey.length > 512) return json({ error: "Invalid API key." }, 400);
+
+  try {
+    const response = await fetch("https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token", {
+      method: "POST",
+      headers: { Authorization: `ApiKey ${apiKey}`, Accept: "*/*" },
+      signal: AbortSignal.timeout(15_000)
+    });
+    const body = await response.text();
+    return new Response(body, {
+      status: response.status,
+      headers: {
+        "content-type": response.headers.get("content-type") || "text/plain; charset=utf-8",
+        "cache-control": "no-store",
+        ...(response.headers.get("retry-after") ? { "retry-after": response.headers.get("retry-after") } : {})
+      }
+    });
+  } catch (error) {
+    return json({ error: "Garmin token endpoint unreachable.", detail: error instanceof Error ? error.message : String(error) }, 502);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/coach") return handleCoach(request, env);
+    if (url.pathname === "/internal/garmin-token") return handleGarminTokenProxy(request, env);
     return env.ASSETS.fetch(request);
   }
 };
