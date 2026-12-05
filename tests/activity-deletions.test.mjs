@@ -4,7 +4,8 @@ import {
     buildActivityDeletionTombstone,
     getActivityDeletionDate,
     getActivityDeletionGarminId,
-    getActivityDeletionRecordId
+    getActivityDeletionRecordId,
+    getActivityDeletionWatermark
 } from '../js/activity-deletions.js';
 
 test('creates an account tombstone only for an activity dated before today', () => {
@@ -32,4 +33,23 @@ test('extracts stable IDs and local calendar dates from supported activity field
     assert.equal(getActivityDeletionDate(activity), '2026-11-20');
     assert.equal(getActivityDeletionGarminId({ id: 'garmin-456' }), '456');
     assert.equal(getActivityDeletionGarminId({ id: 'manual-456' }), null);
+});
+
+
+test('reads the newest deletion timestamp as a lightweight watermark', async () => {
+    let query = null;
+    const client = {
+        from(table) {
+            assert.equal(table, 'activity_deletions');
+            query = {
+                select(columns) { assert.equal(columns, 'deleted_at'); return this; },
+                eq(column, value) { assert.equal(column, 'user_id'); assert.equal(value, 'user-1'); return this; },
+                order(column, options) { assert.equal(column, 'deleted_at'); assert.deepEqual(options, { ascending: false }); return this; },
+                limit(value) { assert.equal(value, 1); return this; },
+                async maybeSingle() { return { data: { deleted_at: '2026-12-05T08:00:00Z' }, error: null }; }
+            };
+            return query;
+        }
+    };
+    assert.equal(await getActivityDeletionWatermark(client, 'user-1'), '2026-12-05T08:00:00Z');
 });
