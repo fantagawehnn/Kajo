@@ -992,11 +992,26 @@ async function garminToken(apiKey: string): Promise<string> {
   // Retry only server/network failures; a rejected key (4xx) is never retried.
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { Authorization: `ApiKey ${apiKey}` },
-        signal: AbortSignal.timeout(15000),
-      });
+      const proxyUrl = Deno.env.get("GARMIN_TOKEN_PROXY_URL")?.trim() || "";
+      const proxySecret = Deno.env.get("GARMIN_TOKEN_PROXY_SECRET") || "";
+      if (Boolean(proxyUrl) !== Boolean(proxySecret)) {
+        throw new Error("Garmin-Token-Proxy ist unvollständig konfiguriert.");
+      }
+      const response = proxyUrl
+        ? await fetch(proxyUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-kajo-garmin-proxy-secret": proxySecret,
+          },
+          body: JSON.stringify({ apiKey }),
+          signal: AbortSignal.timeout(20000),
+        })
+        : await fetch(endpoint, {
+          method: "POST",
+          headers: { Authorization: `ApiKey ${apiKey}`, Accept: "*/*" },
+          signal: AbortSignal.timeout(15000),
+        });
       responseStatus = response.status;
       responseBody = await response.text();
 
