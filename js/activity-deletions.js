@@ -132,3 +132,16 @@ export async function fetchActivityDeletionTombstones(client, userId) {
     }
     return rows;
 }
+export async function getActivityDeletionWatermark(client, userId) {
+    if (!client?.from) throw new Error('Supabase ist für den Lösch-Wasserstand nicht verfügbar.');
+    if (!userId) throw new Error('Für den Lösch-Wasserstand fehlt die Benutzer-ID.');
+    const { data, error } = await client
+        .from('activity_deletions')
+        .select('deleted_at')
+        .eq('user_id', userId)
+        .order('deleted_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+    if (error) throw error;
+    return data?.deleted_at || null;
+}
