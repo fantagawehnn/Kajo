@@ -3330,7 +3330,11 @@ async function pullCloudChanges(options = {}) {
             !Number.isFinite(cursorTime) || watermarkTime > cursorTime
         ));
         const snapshotChanged = Number(latestCloudMetadata.version || 0) !== Number(cloudSyncVersion || 0);
-        if (!snapshotChanged && !activityChanged && !options.forceActivity) return;
+        // Realtime-Signale sind nur ein Anlass zur Prüfung, kein Grund für einen
+        // erneuten Delta-Download. Erst ein neuer Watermark oder Snapshot-Version
+        // rechtfertigt den Abruf; andernfalls würden wiederholte Signale dieselben
+        // überlappenden Aktivitätsseiten erneut laden.
+        if (!snapshotChanged && !activityChanged) return;
 
         await flushCloudSync({ skipTelemetry: true });
     } catch (error) {
