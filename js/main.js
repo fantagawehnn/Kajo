@@ -4244,21 +4244,26 @@ async function syncGarminTodayOnOpen(userId) {
             String(activity?.sourceRefs?.garminActivityId ?? activity?.garminData?.activityId ?? activity?.id).replace(/^garmin-/, '')
         ))];
         let telemetryBackfill = { total: 0, imported: 0, failed: 0 };
-        if (recentGarminIds.length) {
-            const cloudTelemetryMetadata = await loadGarminTelemetryMetadataForActivityIds(supabase, userId, recentGarminIds);
-            if (!isCurrentSync()) return;
-            const cloudTelemetryIds = new Set(cloudTelemetryMetadata.map(record => String(record.garmin_activity_id)));
-            const missingTelemetryIds = recentGarminActivities.filter(activity => {
-                const rawId = activity?.sourceRefs?.garminActivityId ?? activity?.garminData?.activityId ?? activity?.id;
-                const id = String(rawId ?? '').replace(/^garmin-/, '');
-                const localTelemetry = activity?.garminTelemetry;
-                return !cloudTelemetryIds.has(id)
-                    && !(localTelemetry && typeof localTelemetry === 'object' && Object.keys(localTelemetry).length);
-            }).map(activity => String(activity?.sourceRefs?.garminActivityId ?? activity?.garminData?.activityId ?? activity?.id).replace(/^garmin-/, ''));
-            if (missingTelemetryIds.length) {
-                telemetryBackfill = await syncMissingGarminTelemetry(telemetryStartDate, date, null, missingTelemetryIds);
-                if (!isCurrentSync() || telemetryBackfill.aborted) return;
+        try {
+            if (recentGarminIds.length) {
+                const cloudTelemetryMetadata = await loadGarminTelemetryMetadataForActivityIds(supabase, userId, recentGarminIds);
+                if (!isCurrentSync()) return;
+                const cloudTelemetryIds = new Set(cloudTelemetryMetadata.map(record => String(record.garmin_activity_id)));
+                const missingTelemetryIds = recentGarminActivities.filter(activity => {
+                    const rawId = activity?.sourceRefs?.garminActivityId ?? activity?.garminData?.activityId ?? activity?.id;
+                    const id = String(rawId ?? '').replace(/^garmin-/, '');
+                    const localTelemetry = activity?.garminTelemetry;
+                    return !cloudTelemetryIds.has(id)
+                        && !(localTelemetry && typeof localTelemetry === 'object' && Object.keys(localTelemetry).length);
+                }).map(activity => String(activity?.sourceRefs?.garminActivityId ?? activity?.garminData?.activityId ?? activity?.id).replace(/^garmin-/, ''));
+                if (missingTelemetryIds.length) {
+                    telemetryBackfill = await syncMissingGarminTelemetry(telemetryStartDate, date, null, missingTelemetryIds);
+                    if (!isCurrentSync() || telemetryBackfill.aborted) return;
+                }
             }
+        } catch (telemetryBackfillError) {
+            telemetryBackfill = { total: recentGarminIds.length, imported: 0, failed: 1 };
+            console.warn('KAJO: Fehlende Garmin-Telemetrie konnte nicht automatisch ergänzt werden:', telemetryBackfillError);
         }
 
         // FIT-Rohdaten werden nur für tatsächlich fehlende Cloud-Datensätze geladen.
@@ -4283,12 +4288,12 @@ async function syncGarminTodayOnOpen(userId) {
             || health?.status === 'rate_limited' || Number(health?.failed || 0) > 0;
         const partial = activityFailed || healthFailed
             || Number(jsonTelemetry.failed || 0) > 0 || jsonTelemetry.rateLimited === true
-            || telemetryCloud.failed;
+            || Number(telemetryBackfill.failed || 0) > 0 || telemetryCloud.failed;
         if (partial) {
-            console.warn('KAJO: Garmin-Tagesabgleich teilweise abgeschlossen; fehlende Zeitreihen werden beim nächsten Abgleich erneut versucht.', { health, jsonTelemetry });
+            console.warn('KAJO: Garmin-Tagesabgleich teilweise abgeschlossen; fehlende Zeitreihen werden beim nächsten Abgleich erneut versucht.', { health, jsonTelemetry, telemetryBackfill });
             setGarminSyncIndicator('partial', 'Teilweise synchronisiert');
             setGarminSyncResult('Der Tagesabgleich wurde nur teilweise abgeschlossen. Einige Garmin-Daten konnten nicht vollständig übernommen werden; fehlende Daten werden erneut geprüft.', 'partial');
-            if (activityFailed || healthFailed || jsonTelemetry.rateLimited || Number(jsonTelemetry.failed || 0) > 0 || telemetryCloud.failed) {
+            if (activityFailed || healthFailed || jsonTelemetry.rateLimited || Number(jsonTelemetry.failed || 0) > 0 || Number(telemetryBackfill.failed || 0) > 0 || telemetryCloud.failed) {
                 const rateLimited = activitySync?.status === 'rate_limited' || health?.rateLimited || health?.status === 'rate_limited' || jsonTelemetry.rateLimited;
                 const retryDelay = rateLimited ? 5 * 60 * 1000 + 10000 : 6 * 60 * 60 * 1000 + 10000;
                 setTimeout(() => {
@@ -4299,7 +4304,7 @@ async function syncGarminTodayOnOpen(userId) {
             }
         } else {
             garminDailySyncCompleted.add(runKey);
-            console.info('KAJO: Garmin-Tagesabgleich abgeschlossen für', date, response.sync?.activitySync, health, jsonTelemetry, telemetryCloud);
+            console.info('KAJO: Garmin-Tagesabgleich abgeschlossen für', date, response.sync?.activitySync, health, jsonTelemetry, telemetryBackfill, telemetryCloud);
             const activitySync = response.sync?.activitySync || {};
             const activityRemaining = Number(activitySync.progress?.remainingDays || 0);
             const healthRemaining = Number(health?.remainingDays || 0);
