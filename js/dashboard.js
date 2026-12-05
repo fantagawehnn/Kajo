@@ -6,7 +6,7 @@
 import { state } from './state.js';
 import { formatDateDDMMYY, escapeHtml, formatKm, getSportsCatalog, getTypeColorMap } from './utils.js';
 import { getActivityDisplayColor } from './home-activity-colors.js?v=1';
-import { getTrainingLoadData } from './training-load.js';
+import { getTrainingLoadData } from './training-load.js?v=10';
 import { loadCheckinInputs } from './health.js';
 import { saveDataToLocalStorage, getUserLocalSetting } from './storage.js?v=8';
 import { showChartPointReadout } from './chart-readout.js';
