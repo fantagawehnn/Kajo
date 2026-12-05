@@ -197,7 +197,12 @@ async function syncGarminHealthDay(
       // empty markers after six hours rather than waiting a month.
       const lateArrivingTypes = new Set(["hrv_daily", "hrv_detail", "sleep_detail", "sleep_summaries"]);
       const noDataRetryAfterMs = lateArrivingTypes.has(endpoint.type)
-        ? 6 * 60 * 60 * 1000
+        // Die Daten der letzten Nacht werden bei Garmin teils erst im Laufe
+        // des Vormittags finalisiert. Ein leerer Abruf für den heutigen Tag
+        // darf deshalb nicht sechs Stunden lang als endgültig gelten.
+        ? (date === new Date().toISOString().slice(0, 10)
+          ? 30 * 60 * 1000
+          : 6 * 60 * 60 * 1000)
         : 30 * 24 * 60 * 60 * 1000;
       const noDataNeedsRetry = isNoDataMarker && ageMs >= noDataRetryAfterMs;
       // Daily aggregates change during the day. Refresh only these after six
