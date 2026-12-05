@@ -34,14 +34,13 @@ export function extractGarminTelemetryRecords(activities, telemetryStore = {}) {
             ? activity.garminTelemetry : {};
         const separated = stored[id] && typeof stored[id] === 'object' ? stored[id] : {};
         const telemetry = {
+            ...separated,
             ...current,
-            ...(Object.keys(separated).length ? {
-                metricSeries: {
-                    ...(current.metricSeries || {}),
-                    ...(separated.metricSeries || {})
-                },
-                metricSeriesTime: current.metricSeriesTime || separated.metricSeriesTime || undefined
-            } : {})
+            metricSeries: {
+                ...(separated.metricSeries || {}),
+                ...(current.metricSeries || {})
+            },
+            metricSeriesTime: current.metricSeriesTime || separated.metricSeriesTime || undefined
         };
         if (Object.keys(telemetry).length) records.set(id, { garmin_activity_id: id, telemetry });
     }
