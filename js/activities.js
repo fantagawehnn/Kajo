@@ -919,6 +919,7 @@ function renderSportSpecificActivityMetrics(act, loadSummary) {
     const maxHr = firstNumber(act.maxHr, act.maxHR, act.maxHeartRate);
     add('Ø Herzfrequenz', avgHr && avgHr > 0 ? Math.round(avgHr) + ' bpm' : null, 'text-rose-400');
     add('Max. Herzfrequenz', maxHr && maxHr > 0 ? Math.round(maxHr) + ' bpm' : null, 'text-rose-300');
+    add('KAJO-Load', loadSummary || '—', 'text-sky-300');
 
     if (['Kayaking', 'C1', 'C2', 'PaddleErgo'].includes(type)) {
         const speed = firstNumber(act.avgSpeed, act.averageSpeed, act.speed);
@@ -991,7 +992,8 @@ function renderSportSpecificActivityMetrics(act, loadSummary) {
         + '<div class="activity-metric-circle"><strong>' + escapeHtml(metric.value) + '</strong><span>' + escapeHtml(metric.label) + '</span></div></div>'
     ).join('');
     const secondaryMarkup = secondary.map(metric => {
-        const color = /Herzfrequenz|Puls/i.test(metric.label) ? '#e46d79'
+        const color = /Load/i.test(metric.label) ? '#38bdf8'
+            : /Herzfrequenz|Puls/i.test(metric.label) ? '#e46d79'
             : /Pace|Geschwindigkeit|Distanz|Höhenmeter/i.test(metric.label) ? '#4297df'
             : /Leistung|Volumen|Sätze|Übungen/i.test(metric.label) ? '#a78bfa'
             : /Schlag|Trittfrequenz|SWOLF/i.test(metric.label) ? '#34d399'
